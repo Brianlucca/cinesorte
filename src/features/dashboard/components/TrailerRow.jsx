@@ -3,12 +3,15 @@ import { ChevronLeft, ChevronRight, Play, Volume2 } from 'lucide-react';
 import TrailerModal from '@features/media/components/TrailerModal';
 import ReleaseBadge from '@shared/components/ui/ReleaseBadge';
 import { isPointerFresh, warmRail } from '@shared/lib/mediaDetailsPrefetch';
+import { useRailOverflow } from '@features/dashboard/hooks/useRailOverflow';
 
 export default function TrailerRow({ title, items }) {
   const rowRef = useRef(null);
   const [selectedTrailer, setSelectedTrailer] = useState(null);
   const [hoveredTrailerId, setHoveredTrailerId] = useState(null);
   const hoverTimeoutRef = useRef(null);
+  const itemsKey = (items || []).map((item) => item.id).join('|');
+  const hasOverflow = useRailOverflow(rowRef, itemsKey);
 
   const slide = (direction) => {
     if (rowRef.current) {
@@ -49,7 +52,7 @@ export default function TrailerRow({ title, items }) {
             {title}
           </h2>
 
-          <div className="flex gap-2">
+          {hasOverflow && <div className="flex gap-2">
               <button 
                 onClick={() => slide('left')} 
                 className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.04] text-zinc-400 transition-colors hover:bg-white/[0.09] hover:text-white"
@@ -62,7 +65,7 @@ export default function TrailerRow({ title, items }) {
               >
                   <ChevronRight size={20} />
               </button>
-          </div>
+          </div>}
       </div>
       
       <div 

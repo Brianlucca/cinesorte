@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Mail, ArrowRight, CheckCircle2, HelpCircle, RefreshCw } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  HelpCircle,
+  Loader2,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@shared/context/useAuth';
 import AuthHelpModal from '@shared/components/ui/AuthHelpModal';
@@ -22,7 +31,9 @@ export default function VerifyEmail() {
     }
   }, [location.state]);
 
-  const handleResend = async () => {
+  const handleResend = async (event) => {
+    event?.preventDefault();
+
     if (!isEmailValid) {
       setResendState({ loading: false, message: 'Digite um email válido para reenviar a confirmação.', type: 'error' });
       return;
@@ -47,96 +58,105 @@ export default function VerifyEmail() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-zinc-950 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-violet-600/10 rounded-full blur-[120px] pointer-events-none mix-blend-screen" />
-      <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none mix-blend-screen" />
+    <div className="flex min-h-screen items-center justify-center bg-[#111216] px-5 py-12 text-white sm:px-6 sm:py-16">
+      <div className="w-full max-w-lg animate-in fade-in slide-in-from-bottom-3 duration-500">
+        <Link to="/" className="mx-auto mb-8 flex w-fit items-center gap-3" aria-label="CineSorte — Início">
+          <img src="/icons/cinesorte-transparent.png" alt="" className="h-11 w-11 object-contain" />
+          <span className="text-xl font-semibold tracking-[-0.04em] text-white">
+            Cine<span className="text-violet-400">Sorte</span>
+          </span>
+        </Link>
 
-      <div className="w-full max-w-md relative z-10 animate-in zoom-in-95 duration-500">
-        <div className="text-center mb-10">
-          <span className="text-3xl font-black text-white tracking-tight">CineSorte</span>
-        </div>
-
-        <div className="bg-zinc-950/80 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 md:p-10 shadow-2xl relative overflow-hidden">
-          <div className="relative flex flex-col items-center text-center">
-            <div className="mb-8 relative">
-              <div className="absolute inset-0 bg-violet-500/20 blur-2xl rounded-full" />
-              <div className="relative w-24 h-24 bg-black/40 border border-white/5 rounded-[2rem] flex items-center justify-center shadow-inner group">
-                <Mail className="w-10 h-10 text-zinc-500 group-hover:text-violet-400 transition-colors duration-500" />
-                <div className="absolute -top-2 -right-2 bg-zinc-950 rounded-xl p-1.5 border border-white/5 shadow-lg">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-500 fill-emerald-500/10" />
-                </div>
-              </div>
+        <section>
+          <div className="pb-8 pt-2 text-center">
+            <div className="relative mx-auto mb-7 grid h-20 w-20 place-items-center rounded-xl border border-white/[0.06] bg-white/[0.018] text-violet-300">
+              <Mail size={32} />
+              <span className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-lg border border-white/[0.06] bg-[#181a20] text-emerald-300 shadow-lg">
+                <CheckCircle2 size={17} />
+              </span>
             </div>
 
-            <h2 className="text-3xl md:text-4xl font-black text-white mb-4 tracking-tight">Confirme seu email</h2>
-
-            <p className="text-zinc-400 text-sm leading-relaxed mb-8 font-medium">
-              Para acessar sua conta, confirme o email cadastrado. Se precisar de um novo link, informe seu email abaixo e solicite o reenvio.
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300">
+              Segurança da conta
             </p>
+            <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.035em] text-white sm:text-4xl">
+              Confirme seu email
+            </h1>
+            <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-zinc-400">
+              Confirme o endereço cadastrado para acessar sua conta. Se precisar, solicite um novo link abaixo.
+            </p>
+          </div>
 
-            <div className="w-full space-y-4">
-              <div className="space-y-3 text-left">
-                <label className="text-xs font-bold text-zinc-500 uppercase tracking-widest ml-1">Email de cadastro</label>
-                <input
-                  type="email"
-                  className="w-full bg-black/40 border border-white/5 rounded-2xl px-5 py-4 text-white font-medium outline-none transition-all shadow-inner placeholder:text-zinc-600 focus:border-violet-500/50 focus:bg-black/60"
-                  placeholder="seu@email.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
+          <div className="border-t border-white/[0.06] py-8">
+            <form onSubmit={handleResend} className="space-y-4">
+              <div className="space-y-2.5 text-left">
+                <label htmlFor="verification-email" className="ml-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+                  Email de cadastro
+                </label>
+                <div className="group relative">
+                  <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 transition-colors group-focus-within:text-violet-300" />
+                  <input
+                    id="verification-email"
+                    type="email"
+                    autoComplete="email"
+                    className="h-12 w-full rounded-xl border border-white/[0.08] bg-[#111216] pl-12 pr-4 text-sm font-medium text-white outline-none transition-colors placeholder:text-zinc-700 focus:border-violet-300/35 focus:bg-black/35 focus:ring-2 focus:ring-violet-400/10"
+                    placeholder="seu@email.com"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </div>
               </div>
-
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={resendState.loading || !isEmailValid}
-                className="w-full flex items-center justify-center gap-3 py-4 bg-violet-600 text-white hover:bg-violet-500 font-black text-sm uppercase tracking-widest rounded-2xl transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 group"
-              >
-                {resendState.loading ? 'Reenviando...' : 'Reenviar email'}
-                {!resendState.loading && <RefreshCw className="w-5 h-5 group-hover:rotate-45 transition-transform" />}
-              </button>
 
               {resendState.message && (
                 <div
-                  className={`rounded-2xl border p-4 text-sm font-medium leading-relaxed ${
+                  role={resendState.type === 'error' ? 'alert' : 'status'}
+                  className={`flex items-start gap-3 rounded-xl border p-4 text-left ${
                     resendState.type === 'success'
-                      ? 'border-emerald-500/15 bg-emerald-500/5 text-emerald-300'
-                      : 'border-red-500/15 bg-red-500/5 text-red-300'
+                      ? 'border-emerald-300/15 bg-emerald-400/[0.06] text-emerald-200'
+                      : 'border-red-400/15 bg-red-500/[0.08] text-red-200'
                   }`}
                 >
-                  {resendState.message}
+                  {resendState.type === 'success'
+                    ? <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+                    : <AlertCircle size={18} className="mt-0.5 shrink-0" />}
+                  <p className="text-xs font-medium leading-5">{resendState.message}</p>
                 </div>
               )}
 
+              <button
+                type="submit"
+                disabled={resendState.loading || !isEmailValid}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-violet-100 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"
+              >
+                {resendState.loading ? <Loader2 size={18} className="animate-spin" /> : <RefreshCw size={18} />}
+                {resendState.loading ? 'Reenviando…' : 'Reenviar email'}
+              </button>
+
               <Link
                 to={`/login${location.search}`}
-                className="w-full flex items-center justify-center gap-3 py-4 bg-white text-black hover:bg-zinc-200 font-black text-sm uppercase tracking-widest rounded-2xl transition-all shadow-[0_0_20px_rgba(255,255,255,0.1)] active:scale-95 group"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-5 text-sm font-semibold text-zinc-200 transition-colors hover:bg-white/[0.06] hover:text-white"
               >
-                Voltar para Login
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                Voltar para o login
+                <ArrowRight size={18} />
               </Link>
+            </form>
 
-              <div className="pt-6 border-t border-white/5 w-full space-y-4">
-                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500 leading-relaxed">
-                  Precisa de ajuda com a confirmação? <br />
-                  <span className="text-zinc-400">Confira o FAQ ou fale com o suporte.</span>
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowHelpModal(true)}
-                  className="inline-flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest text-zinc-500 transition-colors hover:text-white"
-                >
-                  <HelpCircle size={16} />
-                  Preciso de ajuda
-                </button>
-              </div>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 border-t border-white/[0.06] pt-6">
+              <button
+                type="button"
+                onClick={() => setShowHelpModal(true)}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-500 transition-colors hover:text-white"
+              >
+                <HelpCircle size={16} />
+                Preciso de ajuda
+              </button>
+              <span className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">
+                <ShieldCheck size={13} />
+                Acesso protegido
+              </span>
             </div>
           </div>
-        </div>
-
-        <p className="text-center mt-10 text-[10px] font-black uppercase tracking-widest text-zinc-600">
-          &copy; 2026 CineSorte. Todos os Direitos Reservados.
-        </p>
+        </section>
       </div>
 
       <AuthHelpModal isOpen={showHelpModal} onClose={() => setShowHelpModal(false)} />

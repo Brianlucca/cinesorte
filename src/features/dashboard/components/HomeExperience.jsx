@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import { useAuth } from "@shared/context/useAuth";
 import { mediaPrefetchHandlers, warmRail } from "@shared/lib/mediaDetailsPrefetch";
 import { getReleaseStatus } from "@shared/lib/releaseStatus";
 import ReleaseBadge from "@shared/components/ui/ReleaseBadge";
+import { useRailOverflow } from "@features/dashboard/hooks/useRailOverflow";
 
 const TMDB_IMAGE = "https://image.tmdb.org/t/p";
 const PAGE_X = "px-5 sm:px-6 md:px-10 xl:px-14 2xl:px-16";
@@ -83,29 +84,6 @@ function slideRail(rowRef, direction) {
     left: direction === "left" ? -(clientWidth * 0.75) : clientWidth * 0.75,
     behavior: "smooth",
   });
-}
-
-function useRailOverflow(rowRef, itemsKey) {
-  const [hasOverflow, setHasOverflow] = useState(false);
-
-  const checkOverflow = useCallback(() => {
-    const node = rowRef.current;
-    if (!node) {
-      setHasOverflow(false);
-      return;
-    }
-
-    setHasOverflow(node.scrollWidth > node.clientWidth + 8);
-  }, [rowRef]);
-
-  useEffect(() => {
-    checkOverflow();
-    window.addEventListener("resize", checkOverflow);
-
-    return () => window.removeEventListener("resize", checkOverflow);
-  }, [checkOverflow, itemsKey]);
-
-  return hasOverflow;
 }
 
 function SectionShell({ title, eyebrow, children, actionTo, actionLabel, rowRef, hasOverflow = false }) {

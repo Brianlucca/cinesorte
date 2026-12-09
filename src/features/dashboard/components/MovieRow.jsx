@@ -9,6 +9,7 @@ import {
 } from "@shared/lib/mediaDetailsPrefetch";
 import { getReleaseStatus } from "@shared/lib/releaseStatus";
 import ReleaseBadge from "@shared/components/ui/ReleaseBadge";
+import { useRailOverflow } from "@features/dashboard/hooks/useRailOverflow";
 
 const variants = {
   poster: {
@@ -64,6 +65,8 @@ function MovieRow({ title, items, variant = "poster", withBackdrop = false }) {
   const visibleItems = (items || []).filter(
     (item) => item?.id && (item.poster_path || item.backdrop_path),
   );
+  const itemsKey = visibleItems.map((item) => `${getMediaType(item)}:${item.id}`).join("|");
+  const hasOverflow = useRailOverflow(rowRef, `${variant}:${itemsKey}`);
   const availableBackdrops = visibleItems.filter((item) => item.backdrop_path);
   const backgroundItems = (
     availableBackdrops.length > 5
@@ -120,7 +123,7 @@ function MovieRow({ title, items, variant = "poster", withBackdrop = false }) {
           </h2>
         </div>
 
-        <div className="flex gap-2">
+        {hasOverflow && <div className="flex gap-2">
           <button
             type="button"
             aria-label={`Voltar na seção ${title}`}
@@ -137,7 +140,7 @@ function MovieRow({ title, items, variant = "poster", withBackdrop = false }) {
           >
             <ChevronRight size={20} />
           </button>
-        </div>
+        </div>}
       </div>
 
       <div
