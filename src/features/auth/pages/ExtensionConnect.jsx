@@ -1,9 +1,14 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, Puzzle, ShieldCheck } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Puzzle,
+  ShieldCheck,
+} from "lucide-react";
 import { createExtensionPairingCode } from "@shared/api/api";
 import { useAuth } from "@shared/context/useAuth";
-import logo from "/logo.png";
 
 export default function ExtensionConnect() {
   const [params] = useSearchParams();
@@ -42,20 +47,91 @@ export default function ExtensionConnect() {
     }
   }
 
-  return <main className="grid min-h-screen place-items-center bg-zinc-950 p-5 text-white">
-    <section className="w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-zinc-900/80 shadow-2xl">
-      <div className="bg-[radial-gradient(circle_at_top_right,rgba(124,58,237,.35),transparent_55%)] p-7">
-        <img src={logo} alt="CineSorte" className="h-10 w-10 rounded-xl" />
-        <span className="mt-5 block text-[10px] font-black uppercase tracking-[.24em] text-violet-300">CineSorte Sync</span>
-        <h1 className="mt-2 text-2xl font-black">Conectar extensão</h1>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">Autorize este navegador a enviar seu progresso para a conta <b className="text-zinc-200">@{user?.username}</b>.</p>
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#111216] px-5 py-12 text-white sm:px-6 sm:py-16">
+      <div className="w-full max-w-lg animate-in fade-in slide-in-from-bottom-3 duration-500">
+        <Link to="/" className="mx-auto mb-8 flex w-fit items-center gap-3" aria-label="CineSorte — Início">
+          <img
+            src="/icons/cinesorte-transparent.png"
+            alt=""
+            className="h-11 w-11 object-contain"
+          />
+          <span className="text-xl font-semibold tracking-[-0.04em] text-white">
+            Cine<span className="text-violet-400">Sorte</span>
+          </span>
+        </Link>
+
+        <section>
+          <div className="pb-8 pt-2 text-center">
+            <div className="relative mx-auto mb-7 grid h-20 w-20 place-items-center rounded-xl border border-white/[0.06] bg-white/[0.018] text-violet-300">
+              {state.done ? <CheckCircle2 size={34} className="text-emerald-300" /> : <Puzzle size={32} />}
+              <span className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-lg border border-white/[0.06] bg-[#181a20] text-emerald-300 shadow-lg">
+                <ShieldCheck size={17} />
+              </span>
+            </div>
+
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300">
+              Integração segura
+            </p>
+            <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.035em] text-white sm:text-4xl">
+              {state.done ? "Extensão conectada" : "Conectar extensão"}
+            </h1>
+            <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-zinc-400">
+              {state.done
+                ? "Tudo certo. Seu progresso já pode ser sincronizado com o CineSorte."
+                : <>Autorize este navegador a enviar seu progresso para a conta <strong className="font-semibold text-zinc-200">@{user?.username}</strong>.</>}
+            </p>
+          </div>
+
+          <div className="space-y-4 border-t border-white/[0.06] py-8">
+            <div className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.018] p-4 text-left">
+              <ShieldCheck className="mt-0.5 shrink-0 text-emerald-300" size={18} />
+              <div>
+                <p className="text-sm font-semibold text-zinc-200">Sua conta continua protegida</p>
+                <p className="mt-1 text-xs leading-5 text-zinc-500">
+                  A extensão não recebe sua senha nem seu cookie. Ela usa uma autorização própria, que pode ser revogada nas configurações.
+                </p>
+              </div>
+            </div>
+
+            {identityError && (
+              <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-300/15 bg-amber-400/[0.06] p-4 text-left">
+                <AlertCircle className="mt-0.5 shrink-0 text-amber-300" size={18} />
+                <p className="text-xs font-medium leading-5 text-amber-100">{identityError}</p>
+              </div>
+            )}
+
+            {state.error && (
+              <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-400/15 bg-red-500/[0.08] p-4 text-left">
+                <AlertCircle className="mt-0.5 shrink-0 text-red-300" size={18} />
+                <p className="text-xs font-medium leading-5 text-red-200">{state.error}</p>
+              </div>
+            )}
+
+            {state.done ? (
+              <div role="status" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/15 bg-emerald-400/[0.08] px-5 text-sm font-semibold text-emerald-200">
+                <CheckCircle2 size={18} />
+                Conexão autorizada
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={authorize}
+                disabled={state.loading || !validExtensionId}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-violet-100 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"
+              >
+                {state.loading ? <Loader2 size={18} className="animate-spin" /> : <Puzzle size={18} />}
+                {state.loading ? "Conectando…" : "Autorizar este navegador"}
+              </button>
+            )}
+
+            <p className="flex items-center justify-center gap-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">
+              <ShieldCheck size={13} />
+              Acesso protegido e revogável
+            </p>
+          </div>
+        </section>
       </div>
-      <div className="space-y-4 p-7 pt-2">
-        <div className="flex gap-3 rounded-2xl border border-emerald-400/10 bg-emerald-500/5 p-4 text-xs leading-5 text-zinc-400"><ShieldCheck className="shrink-0 text-emerald-400" size={20} /><span>A extensão não recebe sua senha ou cookie. Ela ganha somente uma autorização própria, que pode ser revogada.</span></div>
-        {state.done ? <div className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-500/10 p-4 font-black text-emerald-300"><CheckCircle2 />Extensão conectada</div> : <button type="button" onClick={authorize} disabled={state.loading || !validExtensionId} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-violet-600 px-5 py-4 font-black transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50"><Puzzle size={18} />{state.loading ? "Conectando…" : "Autorizar este navegador"}</button>}
-        {identityError && <p className="rounded-xl border border-amber-400/10 bg-amber-500/10 p-3 text-center text-xs text-amber-200">{identityError}</p>}
-        {state.error && <p className="rounded-xl bg-red-500/10 p-3 text-center text-xs text-red-300">{state.error}</p>}
-      </div>
-    </section>
-  </main>;
+    </main>
+  );
 }
