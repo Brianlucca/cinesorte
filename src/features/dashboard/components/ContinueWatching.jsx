@@ -11,6 +11,7 @@ import {
 import { deleteWatchProgress, getWatchProgress } from "@shared/api/api";
 import { useAuth } from "@shared/context/useAuth";
 import { mediaPrefetchHandlers, warmRail } from "@shared/lib/mediaDetailsPrefetch";
+import { useRailOverflow } from "@features/dashboard/hooks/useRailOverflow";
 
 const IMAGE = "https://image.tmdb.org/t/p/w780";
 const PROVIDERS = {
@@ -152,6 +153,8 @@ export default function ContinueWatching() {
   const reviewItem = items.find(
     (item) => realProgress(item) >= 85 && detailsPath(item),
   );
+  const continueItemsKey = continueItems.slice(0, 10).map((item) => item.id).join("|");
+  const hasOverflow = useRailOverflow(rowRef, continueItemsKey);
 
   if (continueItems.length === 0) return null;
 
@@ -176,7 +179,7 @@ export default function ContinueWatching() {
           </h2>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex gap-2">
+          {hasOverflow && <div className="flex gap-2">
             <button
               type="button"
               aria-label="Voltar em Continue de onde parou"
@@ -193,7 +196,7 @@ export default function ContinueWatching() {
             >
               <ChevronRight size={20} />
             </button>
-          </div>
+          </div>}
         </div>
       </div>
 
