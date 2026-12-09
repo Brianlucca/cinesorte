@@ -597,23 +597,14 @@ export function useDashboardLogic() {
           ...onTv,
         ];
 
-        const personalizedMoviePool = excludeExisting(
-          recMovies,
+        const smartRecMovies = buildCompleteSection(
+          [...recMovies, ...fallbackGenreMovies, ...popularMovies],
           blockedForRecommendedMovies,
-        );
-        const personalizedSeriesPool = excludeExisting(
-          recSeries,
+        ).slice(0, 20);
+        const smartRecSeries = buildCompleteSection(
+          [...recSeries, ...fallbackGenreSeries, ...popularSeries],
           blockedForRecommendedSeries,
-        );
-        const recommendedMoviePool = personalizedMoviePool.length > 0
-          ? personalizedMoviePool
-          : excludeExisting(fallbackGenreMovies, blockedForRecommendedMovies);
-        const recommendedSeriesPool = personalizedSeriesPool.length > 0
-          ? personalizedSeriesPool
-          : excludeExisting(fallbackGenreSeries, blockedForRecommendedSeries);
-
-        const smartRecMovies = recommendedMoviePool.slice(0, 20);
-        const smartRecSeries = recommendedSeriesPool.slice(0, 20);
+        ).slice(0, 20);
 
         const nextSections = {
           movies: buildCompleteSection(
