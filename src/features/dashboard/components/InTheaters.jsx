@@ -9,6 +9,7 @@ import {
   Star,
 } from "lucide-react";
 import { mediaPrefetchHandlers, warmRail } from "@shared/lib/mediaDetailsPrefetch";
+import { useRailOverflow } from "@features/dashboard/hooks/useRailOverflow";
 
 const IBGE_API = "https://servicodados.ibge.gov.br/api/v1/localidades";
 const LOCATION_STORAGE_KEY = "cinesorte_cinema_location_v1";
@@ -72,6 +73,8 @@ export default function InTheaters({ items = [] }) {
     () => items.filter((item) => item?.id && (item.backdrop_path || item.poster_path)).slice(0, 16),
     [items],
   );
+  const itemsKey = visibleItems.map((item) => item.id).join("|");
+  const hasOverflow = useRailOverflow(railRef, itemsKey);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -168,14 +171,14 @@ export default function InTheaters({ items = [] }) {
               {location.cityName ? `Nos cinemas em ${location.cityName}` : "Nos cinemas"}
             </h2>
             </div>
-            <div className="flex shrink-0 gap-2 sm:hidden">
+            {hasOverflow && <div className="flex shrink-0 gap-2 sm:hidden">
               <button type="button" onClick={() => slide("left")} aria-label="Voltar filmes em cartaz" className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.06] bg-white/[0.025] text-zinc-400 transition-colors hover:bg-white/[0.07] hover:text-white">
                 <ChevronLeft size={18} />
               </button>
               <button type="button" onClick={() => slide("right")} aria-label="Avançar filmes em cartaz" className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.06] bg-white/[0.025] text-zinc-400 transition-colors hover:bg-white/[0.07] hover:text-white">
                 <ChevronRight size={18} />
               </button>
-            </div>
+            </div>}
           </div>
 
         <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
@@ -205,22 +208,14 @@ export default function InTheaters({ items = [] }) {
               ))}
             </SelectField>
           </div>
-          <div className="hidden">
-            <button type="button" onClick={() => slide("left")} aria-label="Voltar filmes em cartaz" className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.06] bg-white/[0.025] text-zinc-400 transition-colors hover:bg-white/[0.07] hover:text-white">
-              <ChevronLeft size={18} />
-            </button>
-            <button type="button" onClick={() => slide("right")} aria-label="Avançar filmes em cartaz" className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.06] bg-white/[0.025] text-zinc-400 transition-colors hover:bg-white/[0.07] hover:text-white">
-              <ChevronRight size={18} />
-            </button>
-          </div>
-          <div className="hidden shrink-0 gap-1.5 sm:flex">
+          {hasOverflow && <div className="hidden shrink-0 gap-1.5 sm:flex">
             <button type="button" onClick={() => slide("left")} aria-label="Voltar filmes em cartaz" className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.04] text-zinc-500 transition hover:bg-white/[0.08] hover:text-white">
               <ChevronLeft size={18} />
             </button>
             <button type="button" onClick={() => slide("right")} aria-label="Avançar filmes em cartaz" className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.04] text-zinc-500 transition hover:bg-white/[0.08] hover:text-white">
               <ChevronRight size={18} />
             </button>
-          </div>
+          </div>}
         </div>
       </div>
 
