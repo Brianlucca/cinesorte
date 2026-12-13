@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./public/logo-cinesorte.svg" alt="CineSorte" width="88" />
+  <img src="./public/logo.png" alt="CineSorte" width="96" />
 
   # CineSorte
 
