@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./public/logo-cinesorte.svg" alt="CineSorte" width="88" />
+  <img src="./public/logo.png" alt="CineSorte" width="96" />
 
   # CineSorte
 
@@ -13,10 +13,6 @@
 ## The experience
 
 CineSorte goes beyond title discovery. It combines a personalized movie and TV catalog with profiles, social interactions, private messaging, shared collections, viewing history, and collaborative sessions. The experience is designed around a simple goal: make choosing, watching, and talking about entertainment feel connected.
-
-### Personalized home
-
-![Personalized CineSorte home](./public/preview.png)
 
 ## What CineSorte offers today
 
@@ -36,10 +32,6 @@ CineSorte goes beyond title discovery. It combines a personalized movie and TV c
 ## Profiles built around taste
 
 Profiles turn viewing activity into a personal cinema identity. Users can customize how they appear, follow other viewers, revisit their diary and reviews, and explore the people and titles shaping their experience.
-
-### Social profile
-
-![Custom CineSorte social profile](./public/preview2.png)
 
 ## CineSorte Sync
 
