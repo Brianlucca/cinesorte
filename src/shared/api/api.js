@@ -85,6 +85,15 @@ export const login = (credentials) => api.post("/users/login", credentials).then
   clearApiCache();
   return data;
 });
+export const getPasskeyAuthenticationOptions = (email) => api.post("/users/passkeys/authentication/options", { email });
+export const verifyPasskeyAuthentication = (data) => api.post("/users/passkeys/authentication/verify", data).then((response) => {
+  clearApiCache();
+  return response;
+});
+export const getPasskeyRegistrationOptions = () => api.post("/users/passkeys/registration/options");
+export const verifyPasskeyRegistration = (data) => api.post("/users/passkeys/registration/verify", data);
+export const getPasskeys = () => api.get("/users/passkeys");
+export const deletePasskey = (passkeyId) => api.delete(`/users/passkeys/${encodeURIComponent(passkeyId)}`);
 export const googleAuth = (data) => api.post("/users/auth/google", data).then((response) => {
   clearApiCache();
   return response;
