@@ -4,10 +4,10 @@ import {
   AlertTriangle,
   Camera,
   CheckCircle,
+  Fingerprint,
   FileText,
   Headset,
   Info,
-  Key,
   Lock,
   Mail,
   Save,
@@ -22,6 +22,8 @@ import AvatarSelectorModal from "@shared/components/ui/AvatarSelectorModal";
 import { useToast } from "@shared/context/useToast";
 import {
   changePassword,
+  deletePasskey,
+  getPasskeys,
   getSecurityOverview,
   linkGoogleAccount,
   linkPasswordAccount,
@@ -29,6 +31,7 @@ import {
   revokeExtensionDevice,
   verifyCurrentPassword,
 } from "@shared/api/api";
+import { registerPasskey, supportsPasskeys } from "@shared/lib/passkeys";
 import SettingsSidebar from "@features/settings/components/SettingsSidebar";
 import GoogleIcon from "@features/auth/components/GoogleIcon";
 
@@ -90,6 +93,9 @@ const securityEventLabels = {
   google_linked: "Google vinculado",
   password_linked: "Email e senha vinculados",
   google_unlinked_due_email_change: "Google desvinculado",
+  passkey_added: "Passkey adicionada",
+  passkey_login: "Login com passkey",
+  passkey_removed: "Passkey removida",
 };
 
 function formatDateTime(value) {
@@ -165,6 +171,8 @@ export default function Settings() {
   const [isLoadingMoreSecurity, setIsLoadingMoreSecurity] = useState(false);
   const [isSecurityActionLoading, setIsSecurityActionLoading] = useState(false);
   const [securityOverview, setSecurityOverview] = useState(null);
+  const [passkeys, setPasskeys] = useState([]);
+  const [passkeyToRemove, setPasskeyToRemove] = useState(null);
   const [securityNextCursor, setSecurityNextCursor] = useState(null);
   const [securityModal, setSecurityModal] = useState(null);
   const [securityForm, setSecurityForm] = useState({
@@ -226,10 +234,15 @@ export default function Settings() {
     }
 
     try {
-      const overview = await getSecurityOverview({
-        limit: 8,
-        ...(cursor ? { cursor } : {}),
-      });
+      const [overview, passkeyResponse] = await Promise.all([
+        getSecurityOverview({
+          limit: 8,
+          ...(cursor ? { cursor } : {}),
+        }),
+        append ? Promise.resolve(null) : getPasskeys(),
+      ]);
+
+      if (passkeyResponse) setPasskeys(passkeyResponse.passkeys || []);
 
       setSecurityOverview((current) => {
         if (!append) return overview;
@@ -250,6 +263,37 @@ export default function Settings() {
       }
     }
   }, [toast, user]);
+
+  const handleAddPasskey = useCallback(async () => {
+    setIsSecurityActionLoading(true);
+    try {
+      const result = await registerPasskey();
+      setPasskeys((current) => [result.passkey, ...current.filter((item) => item.id !== result.passkey.id)]);
+      toast.success("Passkey adicionada", "Agora você pode entrar usando o desbloqueio deste dispositivo.");
+      loadSecurityOverview();
+    } catch (error) {
+      toast.error("Não foi possível adicionar", error.message || "Confirme o desbloqueio do dispositivo e tente novamente.");
+    } finally {
+      setIsSecurityActionLoading(false);
+    }
+  }, [loadSecurityOverview, toast]);
+
+  const handleRemovePasskey = useCallback(async () => {
+    if (!passkeyToRemove) return;
+
+    setIsSecurityActionLoading(true);
+    try {
+      await deletePasskey(passkeyToRemove.id);
+      setPasskeys((current) => current.filter((item) => item.id !== passkeyToRemove.id));
+      setPasskeyToRemove(null);
+      toast.success("Passkey removida", "Este dispositivo não poderá mais usar essa passkey no CineSorte.");
+      loadSecurityOverview();
+    } catch (error) {
+      toast.error("Não foi possível remover", error.message || "Tente novamente em instantes.");
+    } finally {
+      setIsSecurityActionLoading(false);
+    }
+  }, [loadSecurityOverview, passkeyToRemove, toast]);
 
   const handleRevokeExtension = useCallback(async (tokenId) => {
     try {
@@ -612,6 +656,69 @@ export default function Settings() {
                             {hasGoogleProvider ? "Vinculado" : "Vincular Google"}
                           </button>
                         </div>
+
+                        <div className="p-4">
+                          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-violet-400/15 bg-violet-500/10 text-violet-300">
+                                <Fingerprint size={20} />
+                              </span>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-sm font-semibold text-white">Passkeys</p>
+                                  <span className={`rounded-xl border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] ${
+                                    passkeys.length > 0
+                                      ? "border-emerald-400/15 bg-emerald-500/10 text-emerald-300"
+                                      : "border-white/[0.08] bg-white/[0.035] text-zinc-500"
+                                  }`}>
+                                    {passkeys.length > 0 ? `${passkeys.length} cadastrada${passkeys.length > 1 ? "s" : ""}` : "Não configurada"}
+                                  </span>
+                                </div>
+                                <p className="mt-1 text-sm text-zinc-500">
+                                  Use Windows Hello, Touch ID, biometria ou o PIN do dispositivo para entrar.
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleAddPasskey}
+                              disabled={!supportsPasskeys() || isSecurityActionLoading}
+                              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-violet-400/20 bg-violet-500/10 px-4 py-3 text-xs font-semibold text-violet-100 transition-colors hover:bg-violet-500/15 disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+                            >
+                              <Fingerprint size={16} />
+                              Adicionar passkey
+                            </button>
+                          </div>
+
+                          {!supportsPasskeys() && (
+                            <p className="mt-3 rounded-xl border border-amber-400/15 bg-amber-500/[0.06] px-3 py-2 text-xs leading-5 text-amber-200">
+                              Este navegador não oferece suporte a passkeys. Tente uma versão recente do Chrome, Edge, Safari ou Firefox.
+                            </p>
+                          )}
+
+                          {passkeys.length > 0 && (
+                            <div className="mt-4 divide-y divide-white/[0.06] rounded-xl border border-white/[0.06] bg-black/20">
+                              {passkeys.map((passkey) => (
+                                <div key={passkey.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                  <div>
+                                    <p className="text-sm font-medium text-white">{passkey.name}</p>
+                                    <p className="mt-1 text-xs text-zinc-500">
+                                      Criada em {formatDateTime(passkey.createdAt)}
+                                      {passkey.lastUsedAt ? ` · Último uso em ${formatDateTime(passkey.lastUsedAt)}` : ""}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPasskeyToRemove(passkey)}
+                                    className="inline-flex w-full items-center justify-center rounded-xl border border-red-400/15 bg-red-500/[0.06] px-3 py-2 text-xs font-semibold text-red-300 transition-colors hover:bg-red-500/15 sm:w-auto"
+                                  >
+                                    Remover
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -643,7 +750,7 @@ export default function Settings() {
                                 <p className="text-xs font-medium text-zinc-400">{formatDateTime(item.sortDate)}</p>
                                 {item.provider && (
                                   <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-600">
-                                    {item.provider === "google" ? "Google" : "Email"}
+                                    {item.provider === "google" ? "Google" : item.provider === "passkey" ? "Passkey" : "Email"}
                                   </p>
                                 )}
                                 </div>
@@ -1028,6 +1135,38 @@ export default function Settings() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(passkeyToRemove)}
+        onClose={() => !isSecurityActionLoading && setPasskeyToRemove(null)}
+        title="Remover passkey"
+        type="danger"
+      >
+        <div className="space-y-6 pt-2">
+          <p className="rounded-xl border border-red-400/15 bg-red-500/[0.06] p-4 text-sm leading-6 text-red-100/90">
+            A passkey <strong className="text-white">{passkeyToRemove?.name}</strong> deixará de funcionar no CineSorte. Seus outros métodos de login continuarão ativos.
+          </p>
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setPasskeyToRemove(null)}
+              disabled={isSecurityActionLoading}
+              className="px-5 py-3 text-xs font-semibold text-zinc-500 transition-colors hover:text-white disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleRemovePasskey}
+              disabled={isSecurityActionLoading}
+              className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-6 py-3 text-xs font-semibold text-white transition-colors hover:bg-red-500 disabled:opacity-50"
+            >
+              <Trash2 size={15} />
+              {isSecurityActionLoading ? "Removendo" : "Remover passkey"}
+            </button>
+          </div>
+        </div>
       </Modal>
 
       <Modal isOpen={modals.resetPassword} onClose={() => actions.closeModal("resetPassword")} title="Redefinir senha">
