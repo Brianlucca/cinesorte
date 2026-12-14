@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Search,
   Settings,
+  Sparkles,
   UsersRound,
   User,
   X,
@@ -36,6 +37,7 @@ const privateNavigation = [
   { to: "/app/roulette", label: "Roleta", icon: Dices },
   { to: "/app/watch-party", label: "CineParty", icon: UsersRound },
   { to: "/app/lists", label: "Minha lista", icon: List },
+  { to: "/app/recap", label: "Meu Recap", icon: Sparkles },
 ];
 
 function Brand() {
@@ -98,6 +100,34 @@ export default function AppLayout() {
       window.clearInterval(interval);
     };
   }, [isMessagesLoaded, user]);
+
+  useEffect(() => {
+    if (!user?.username) return undefined;
+
+    let active = true;
+    const prepareRecap = () => {
+      import("@features/recap/hooks/useRecapLogic")
+        .then(({ warmRecapCache }) => {
+          if (active) return warmRecapCache(user.username);
+          return null;
+        })
+        .catch(() => {});
+    };
+
+    if ("requestIdleCallback" in window) {
+      const idleId = window.requestIdleCallback(prepareRecap, { timeout: 1000 });
+      return () => {
+        active = false;
+        window.cancelIdleCallback(idleId);
+      };
+    }
+
+    const timeoutId = window.setTimeout(prepareRecap, 500);
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+    };
+  }, [user?.username]);
 
   useEffect(() => {
     const handleOpenMessages = (event) => {
@@ -290,6 +320,15 @@ export default function AppLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <Link
+              to="/app/recap"
+              className="relative inline-flex h-9 w-9 items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-violet-500/15 text-violet-100 shadow-[0_0_24px_rgba(139,92,246,0.16)] transition-colors hover:border-violet-300/45 hover:bg-violet-500/25 sm:w-auto sm:px-3"
+              aria-label="Abrir Meu Recap"
+            >
+              <Sparkles size={17} />
+              <span className="hidden text-xs font-semibold sm:inline">Meu Recap</span>
+              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#111216] bg-fuchsia-400" />
+            </Link>
             <button
               type="button"
               onClick={openSearch}
