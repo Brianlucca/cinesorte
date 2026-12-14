@@ -11,8 +11,7 @@ import {
 import { useAuth } from "@shared/context/useAuth";
 
 const DETAILS_LIMIT = 24;
-const REVIEW_PAGE_LIMIT = 6;
-const RECAP_CACHE_VERSION = 1;
+const RECAP_CACHE_VERSION = 2;
 const RECAP_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const recapRequests = new Map();
 
@@ -110,15 +109,20 @@ async function fetchReviewsForYear(username, year) {
   if (!username) return [];
 
   const reviews = [];
+  const seenCursors = new Set();
   let cursor = null;
 
-  for (let page = 0; page < REVIEW_PAGE_LIMIT; page += 1) {
+  while (true) {
     const response = await getUserReviewsOnly(username, cursor);
     const items = Array.isArray(response?.items) ? response.items : [];
     reviews.push(...items);
 
     const oldestDate = parseDate(items.at(-1)?.createdAt);
     if (!response?.hasMore || !response?.nextCursor || (oldestDate && oldestDate.getFullYear() < year)) break;
+
+    const nextCursor = String(response.nextCursor);
+    if (seenCursors.has(nextCursor)) break;
+    seenCursors.add(nextCursor);
     cursor = response.nextCursor;
   }
 
