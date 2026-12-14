@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   Eye,
   EyeOff,
+  Fingerprint,
   Loader2,
   Lock,
   Mail,
@@ -16,6 +17,7 @@ import ForgotPasswordModal from '@shared/components/ui/ForgotPasswordModal';
 import AuthHelpModal from '@shared/components/ui/AuthHelpModal';
 import AuthShell from '@features/auth/components/AuthShell';
 import GoogleIcon from '@features/auth/components/GoogleIcon';
+import { supportsPasskeys } from '@shared/lib/passkeys';
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -30,10 +32,11 @@ export default function Login({ modal = false, onClose }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState(null);
   const [turnstileKey, setTurnstileKey] = useState(0);
 
-  const { login, loginWithGoogle, user } = useAuth();
+  const { login, loginWithGoogle, loginWithPasskey, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -117,6 +120,21 @@ export default function Login({ modal = false, onClose }) {
       setTurnstileKey((value) => value + 1);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    if (passkeyLoading) return;
+
+    setError('');
+    setPasskeyLoading(true);
+    try {
+      await loginWithPasskey(email);
+      navigate(redirectTo);
+    } catch (err) {
+      setError(err.message || 'Não foi possível entrar com a passkey.');
+    } finally {
+      setPasskeyLoading(false);
     }
   };
 
@@ -218,6 +236,26 @@ export default function Login({ modal = false, onClose }) {
               <ChevronLeft size={15} />
               Trocar email
             </button>
+
+            {supportsPasskeys() && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePasskeyLogin}
+                  disabled={passkeyLoading || loading}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-violet-400/20 bg-violet-500/10 px-5 text-sm font-semibold text-violet-100 transition-colors hover:bg-violet-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {passkeyLoading ? <Loader2 size={18} className="animate-spin" /> : <Fingerprint size={19} />}
+                  {passkeyLoading ? 'Confirmando' : 'Entrar com passkey'}
+                </button>
+
+                <div className="flex items-center gap-3">
+                  <span className="h-px flex-1 bg-white/[0.08]" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">ou use sua senha</span>
+                  <span className="h-px flex-1 bg-white/[0.08]" />
+                </div>
+              </>
+            )}
 
             <div className="space-y-2.5">
               <div className="ml-1 flex items-center justify-between gap-4">
