@@ -15,6 +15,7 @@ import {
 import { AuthContext } from './AuthContextBase';
 import { endSessionCache } from '@shared/lib/sessionCache';
 import { setInteractionScope } from '@shared/lib/interactionCache';
+import { authenticateWithPasskey } from '@shared/lib/passkeys';
 
 const CURRENT_TERMS_VERSION = '4.1';
 
@@ -84,6 +85,14 @@ export function AuthProvider({ children }) {
 
   async function login(email, password, turnstileToken) {
     const data = await apiLogin({ email, password, turnstileToken });
+    const userDetails = await getMe();
+    setUser(userDetails);
+    setShowTermsModal(userDetails.termsVersion !== CURRENT_TERMS_VERSION);
+    return data;
+  }
+
+  async function loginWithPasskey(email) {
+    const data = await authenticateWithPasskey(email);
     const userDetails = await getMe();
     setUser(userDetails);
     setShowTermsModal(userDetails.termsVersion !== CURRENT_TERMS_VERSION);
@@ -184,6 +193,7 @@ export function AuthProvider({ children }) {
         loading,
         showTermsModal,
         login,
+        loginWithPasskey,
         loginWithGoogle,
         completeGoogleRegistration,
         register,
