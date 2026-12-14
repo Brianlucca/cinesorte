@@ -24,6 +24,7 @@ const Feed = lazy(() => import('@features/feed/pages/Feed'));
 const WatchParty = lazy(() => import('@features/watch-party/pages/WatchParty'));
 const WatchPartyRoom = lazy(() => import('@features/watch-party/pages/WatchPartyRoom'));
 const PublicProfile = lazy(() => import('@features/profile/pages/PublicProfile'));
+const Recap = lazy(() => import('@features/recap/pages/Recap'));
 const SharedMediaPreview = lazy(() => import('@features/media/pages/SharedMediaPreview'));
 const ExtensionConnect = lazy(() => import('@features/auth/pages/ExtensionConnect'));
 const Privacy = lazy(() => import('@features/legal/pages/Privacy'));
@@ -112,6 +113,7 @@ function AppRoutes() {
           <Route path="lists" element={<PrivateRoute><MyLists /></PrivateRoute>} />
           <Route path="lists/:username/:listId" element={<PrivateRoute><ListDetails /></PrivateRoute>} />
           <Route path="profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
+          <Route path="recap" element={<PrivateRoute><Recap /></PrivateRoute>} />
           <Route path="settings" element={<PrivateRoute><Settings /></PrivateRoute>} />
           <Route path="roulette" element={<MovieRoulette />} />
 

@@ -200,7 +200,7 @@ export default function MediaDetails() {
 
   return (
     <div
-      className="relative isolate -mt-24 w-full overflow-x-hidden bg-[#111216] pb-32 text-white md:-mt-8 md:pb-20"
+      className="relative isolate w-full overflow-x-hidden bg-[#111216] pb-32 text-white md:-mt-8 md:pb-20"
       style={mediaTheme}
     >
       <TrailerModal
@@ -222,13 +222,10 @@ export default function MediaDetails() {
         mediaTitle={title}
       />
 
-      <header className="relative h-[78svh] min-h-[620px] max-h-[790px]">
-        <div className="pointer-events-none absolute inset-x-0 top-0 -bottom-24 overflow-hidden md:-bottom-28">
+      <header className="relative md:h-[78svh] md:min-h-[620px] md:max-h-[790px]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 -bottom-28 hidden overflow-hidden md:block">
           {banner ? (
-            <picture className="block h-full w-full">
-              {poster && <source media="(max-width: 767px)" srcSet={poster} />}
-              <img src={banner} alt="" className="h-full w-full object-cover object-top" />
-            </picture>
+            <img src={banner} alt="" className="h-full w-full object-cover object-top" />
           ) : (
             <div className="h-full w-full bg-zinc-900" />
           )}
@@ -237,10 +234,10 @@ export default function MediaDetails() {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_22%,var(--media-backdrop-glow),transparent_38%)] mix-blend-screen opacity-[0.55]" />
         </div>
 
-        <div className="relative z-10 mx-auto flex h-full w-full max-w-[1380px] items-end px-5 pb-12 pt-28 sm:px-8 md:px-10 md:pb-16 xl:px-12">
-          <div className="flex w-full items-end gap-7 xl:gap-9">
+        <div className="relative z-10 mx-auto w-full max-w-[1380px] px-5 pb-8 pt-28 sm:px-8 md:flex md:h-full md:items-end md:px-10 md:pb-16 xl:px-12">
+          <div className="flex w-full flex-col items-stretch gap-7 md:flex-row md:items-end xl:gap-9">
             {poster && (
-              <div className="hidden w-[190px] shrink-0 overflow-hidden rounded-xl border border-[var(--media-accent-border)] bg-zinc-900 [box-shadow:0_20px_65px_var(--media-accent-glow)] transition-[border-color,box-shadow] duration-700 lg:block xl:w-[215px]">
+              <div className="w-[180px] shrink-0 self-center overflow-hidden rounded-xl border border-[var(--media-accent-border)] bg-zinc-900 [box-shadow:0_20px_65px_var(--media-accent-glow)] transition-[border-color,box-shadow] duration-700 md:hidden lg:block lg:w-[190px] lg:self-auto xl:w-[215px]">
                 <img src={poster} alt={`Pôster de ${title}`} className="aspect-[2/3] w-full object-cover" />
               </div>
             )}
