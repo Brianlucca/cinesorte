@@ -10,7 +10,9 @@ import {
     getUserFollowingPage,
     getUserLists, 
     updateProfile,
-    getMovieDetails
+    getMovieDetails,
+    addRewatch,
+    deleteRewatch
 } from '@shared/api/api';
 
 const ITEMS_PER_PAGE = 10;
@@ -26,6 +28,20 @@ const parseInteractionDate = (value) => {
 
 const getMediaType = (item) => item.mediaType || item.media_type || (item.first_air_date ? 'tv' : 'movie');
 const getMediaId = (item) => String(item.mediaId || item.id || '').replace(/^(movie-|tv-|person-)/, '');
+
+const toRewatchEntry = (item, rewatch) => ({
+  ...item,
+  watchedAt: rewatch.watchedAt,
+  actionDate: null,
+  rating: rewatch.rating,
+  vote_average: null,
+  rewatchId: rewatch.id,
+});
+
+const expandRewatches = (item) => [
+  item,
+  ...(item.rewatches || []).map((rewatch) => toRewatchEntry(item, rewatch)),
+];
 
 async function hydrateInteractionArtwork(items) {
   const missingArtwork = items
@@ -241,6 +257,44 @@ export function useProfileLogic() {
     }
   };
 
+  const updateFavorites = async (favorites) => {
+    const previous = localUpdates.favorites ?? authUser.favorites ?? [];
+    setLocalUpdates(prev => ({ ...prev, favorites }));
+    try {
+      await updateAuthProfile({ favorites });
+    } catch {
+      setLocalUpdates(prev => ({ ...prev, favorites: previous }));
+      toast.error('Erro', 'Falha ao salvar os favoritos.');
+    }
+  };
+
+  const setRewatches = (mediaId, change) => {
+    setAllInteractions(current => current.map(item => (
+      item.mediaId === mediaId ? { ...item, rewatches: change(item.rewatches || []) } : item
+    )));
+  };
+
+  const createRewatch = async (mediaId, data) => {
+    try {
+      const { rewatch } = await addRewatch(mediaId, data);
+      setRewatches(mediaId, rewatches => [...rewatches, rewatch]);
+      toast.success('Diário', 'Reexibição registrada.');
+      return true;
+    } catch (error) {
+      toast.error('Erro', error?.message || 'Não foi possível registrar.');
+      return false;
+    }
+  };
+
+  const removeRewatch = async (mediaId, rewatchId) => {
+    try {
+      await deleteRewatch(mediaId, rewatchId);
+      setRewatches(mediaId, rewatches => rewatches.filter(rewatch => rewatch.id !== rewatchId));
+    } catch (error) {
+      toast.error('Erro', error?.message || 'Não foi possível remover.');
+    }
+  };
+
   const openFollowersModal = async () => {
     setModals(prev => ({ ...prev, followers: true }));
     setLoadingLists(true);
@@ -333,7 +387,7 @@ export function useProfileLogic() {
   }, [activeTab, filteredInteractions, allReviews]);
 
   const diaryItems = useMemo(() => {
-    return allInteractions.filter(item => item.action === 'watched');
+    return allInteractions.filter(item => item.action === 'watched').flatMap(expandRewatches);
   }, [allInteractions]);
 
   const hasMore = useMemo(() => {
@@ -398,6 +452,9 @@ export function useProfileLogic() {
       closeModal,
       updateAvatar,
       updateBackground,
+      updateFavorites,
+      createRewatch,
+      removeRewatch,
       openFollowersModal,
       openFollowingModal,
       loadMoreFollowers,
