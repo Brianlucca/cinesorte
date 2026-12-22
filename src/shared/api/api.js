@@ -147,7 +147,8 @@ export const getBlockStatus = (username) => api.get(`/social/blocks/${username}/
 export const getBlockedUsers = () => api.get("/social/blocks");
 
 export const getGlobalFeed = (cursor = null) => cachedGet("/social/feed/global", { params: cursor ? { cursor } : {} }, 15000);
-export const getFollowingFeed = (cursor = null) => cachedGet("/social/feed/following", { params: cursor ? { cursor } : {} }, 15000);
+export const getFollowingFeed = (cursor = null, { includePosts = false } = {}) =>
+  cachedGet("/social/feed/following", { params: { ...(cursor && { cursor }), ...(includePosts && { includePosts: 1 }) } }, 15000);
 export const getSharedListsFeed = (cursor = null) => cachedGet("/social/feed/collections", { params: cursor ? { cursor } : {} }, 15000);
 export const shareList = (data) => api.post("/social/share-list", data);
 export const deleteListShare = (shareId) => api.delete(`/social/share-list/${shareId}`);
@@ -158,14 +159,20 @@ export const getMediaReviews = (mediaId) => cachedGet(`/social/reviews/${mediaId
 export const getUserReviews = (username, lastCreatedAt) =>
   api.get(`/social/user-reviews/${username}${lastCreatedAt ? `?lastCreatedAt=${lastCreatedAt}` : ""}`);
 
-export const getUserReviewsOnly = (username, lastCreatedAt) =>
-  api.get(`/social/reviews-only/${username}${lastCreatedAt ? `?lastCreatedAt=${lastCreatedAt}` : ""}`);
+export const getUserReviewsOnly = (username, lastCreatedAt, { includePosts = false } = {}) =>
+  api.get(`/social/reviews-only/${username}`, {
+    params: { ...(lastCreatedAt && { lastCreatedAt }), ...(includePosts && { includePosts: 1 }) },
+  });
 
 export const getUserReviewsCount = (username) =>
   api.get(`/social/reviews-count/${username}`);
 
 export const postReview = (reviewData) => api.post("/social/reviews", reviewData).then((response) => {
   invalidateTasteRecommendations();
+  return response;
+});
+export const postFreePost = (text) => api.post("/social/posts", { text }).then((response) => {
+  clearApiCache("/social/feed/following");
   return response;
 });
 export const updateReview = (reviewId, data) => api.put(`/social/reviews/${reviewId}`, data).then((response) => {
