@@ -23,6 +23,7 @@ import CreatePostModal from "@features/feed/components/CreatePostModal";
 import Modal from "@shared/components/ui/Modal";
 import UserSearch from "@shared/components/UserSearch";
 import LevelBadge from "@shared/components/ui/LevelBadge";
+import { getEpisodicPath } from "@shared/lib/episodicMedia";
 
 const getSuggestionPhoto = (suggestedUser) =>
   suggestedUser?.photoURL ||
@@ -170,6 +171,7 @@ export default function Feed() {
                       <FeedCard
                         item={review}
                         onDelete={actions.promptDelete}
+                        onEdit={actions.handleEdit}
                         onLike={actions.handleLike}
                         onLoadComments={actions.handleLoadComments}
                         onComment={actions.handleComment}
@@ -200,7 +202,7 @@ export default function Feed() {
                 <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-white/[0.08] bg-white/[0.035] text-zinc-500">
                   {state.feedType === "collections" ? <Layers size={27} /> : <Film size={27} />}
                 </div>
-                <h2 className="relative mt-6 text-2xl font-black tracking-tight">
+                <h2 className="relative mt-6 text-xl font-semibold tracking-[-0.025em] text-white sm:text-2xl">
                   {state.feedType === "collections" ? "Nenhuma coleção por aqui" : "Seu feed está esperando a primeira cena"}
                 </h2>
                 <p className="relative mx-auto mt-3 max-w-md text-sm leading-6 text-zinc-500">
@@ -213,7 +215,7 @@ export default function Feed() {
                 {state.feedType !== "collections" && (
                   <button
                     onClick={actions.handleOpenPostModal}
-                    className="relative mt-7 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-xs font-black text-zinc-950 transition-colors hover:bg-violet-100"
+                    className="relative mt-7 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-violet-100"
                   >
                     <Plus size={16} /> Avaliar ou publicar
                   </button>
@@ -302,7 +304,7 @@ export default function Feed() {
                   {activeDiscussions.map((discussion) => (
                     <Link
                       key={`discussion-${discussion.id}`}
-                      to={`/app/${discussion.mediaType || "movie"}/${String(discussion.mediaId || "").replace(/^(movie-|tv-)/, "")}`}
+                      to={getEpisodicPath(discussion.mediaId) || `/app/${discussion.mediaType || "movie"}/${String(discussion.mediaId || "").replace(/^(movie-|tv-)/, "")}`}
                       className="group flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-white/[0.04]"
                     >
                       <div className="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-white/[0.08] bg-zinc-900">
