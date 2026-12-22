@@ -234,12 +234,12 @@ export default function Hero({
 
   return (
     <section
-      className="relative z-10 isolate h-[64svh] min-h-[500px] max-h-[680px] w-full overflow-hidden bg-[#111216]"
+      className="relative z-10 isolate h-[64svh] min-h-[500px] max-h-[680px] w-full lg:h-[min(82svh,56.25vw)] lg:min-h-[560px] lg:max-h-[860px] overflow-hidden bg-[#111216]"
       aria-label="Destaques"
     >
       <div key={item.id} className="absolute inset-0 hero-slide-reveal">
         {backdrop ? (
-          <picture className="block h-full w-full">
+          <picture className="block h-full w-full lg:absolute lg:right-0 lg:top-0 lg:w-auto lg:aspect-video lg:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,black_32%)] lg:[mask-image:linear-gradient(to_right,transparent_0%,black_32%)]">
             <source media="(max-width: 767px)" srcSet={mobileArtwork} />
             <img
               src={backdrop}
@@ -277,8 +277,8 @@ export default function Hero({
         )}
       </div>
 
-      <div className="absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(17,18,22,0.94)_0%,rgba(17,18,22,0.68)_40%,rgba(17,18,22,0.06)_78%)]" />
-      <div className="absolute inset-0 z-10 bg-[linear-gradient(0deg,#111216_0%,#111216_7%,rgba(17,18,22,0.96)_16%,rgba(17,18,22,0.82)_28%,rgba(17,18,22,0.52)_44%,rgba(17,18,22,0.2)_62%,transparent_80%)]" />
+      <div className="absolute inset-0 z-10 bg-[linear-gradient(90deg,rgba(17,18,22,0.94)_0%,rgba(17,18,22,0.68)_40%,rgba(17,18,22,0.06)_78%)] lg:bg-[linear-gradient(90deg,rgba(17,18,22,0.85)_0%,rgba(17,18,22,0.55)_32%,transparent_58%)]" />
+      <div className="absolute inset-0 z-10 bg-[linear-gradient(0deg,#111216_0%,#111216_7%,rgba(17,18,22,0.96)_16%,rgba(17,18,22,0.82)_28%,rgba(17,18,22,0.52)_44%,rgba(17,18,22,0.2)_62%,transparent_80%)] lg:bg-[linear-gradient(0deg,#111216_0%,rgba(17,18,22,0.7)_10%,rgba(17,18,22,0.3)_22%,transparent_38%)]" />
 
       <div className="relative z-20 mx-auto flex h-full max-w-[1380px] items-center px-5 pb-20 pt-20 sm:px-8 md:px-10 xl:px-12">
         <div key={`copy-${item.id}`} className="w-full max-w-xl hero-copy-reveal xl:max-w-2xl">
@@ -375,7 +375,7 @@ export default function Hero({
       </div>
 
       {items.length > 1 && (
-        <div className="absolute bottom-7 right-12 z-30 hidden w-[460px] max-w-[46%] xl:block">
+        <div className="absolute bottom-6 right-12 z-30 hidden w-[380px] max-w-[40%] xl:block">
           <div className="mb-2 flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.18em] text-white/45">
             <span>A seguir</span>
             <span className="tabular-nums text-white/30">

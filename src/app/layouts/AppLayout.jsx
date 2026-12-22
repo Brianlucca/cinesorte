@@ -22,6 +22,9 @@ import { useAuth } from "@shared/context/useAuth";
 import { getMessageUnreadCount } from "@shared/api/api";
 import NotificationBell from "@shared/components/ui/NotificationBell";
 import SiteFooter from "@shared/components/layout/SiteFooter";
+import SantaHat from "@shared/components/ui/SantaHat";
+import Snowfall from "@shared/components/ui/Snowfall";
+import { isChristmasSeason } from "@shared/lib/christmas";
 
 const SearchModal = lazy(() => import("@shared/components/ui/SearchModal"));
 const TermsModal = lazy(() => import("@shared/components/ui/TermsModal"));
@@ -43,8 +46,9 @@ const privateNavigation = [
 function Brand() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2.5">
-      <span className="grid h-10 w-10 shrink-0 place-items-center">
+      <span className="relative grid h-10 w-10 shrink-0 place-items-center">
         <img src="/icons/cinesorte-transparent.png" alt="" className="h-10 w-10 object-contain" />
+        {isChristmasSeason() && <SantaHat className="absolute -left-1.5 -top-2 h-6 w-7 -rotate-[24deg]" />}
       </span>
       <span className="text-lg font-semibold tracking-[-0.035em] sm:text-xl">
         Cine<span className="text-violet-400">Sorte</span>
@@ -279,6 +283,7 @@ export default function AppLayout() {
             <SiteFooter />
           </div>
         </main>
+        {location.pathname === "/" && isChristmasSeason() && <Snowfall />}
 
         {isSearchOpen && (
           <Suspense fallback={null}>
@@ -473,6 +478,7 @@ export default function AppLayout() {
           <SiteFooter />
         </div>
       </main>
+      {location.pathname === "/" && isChristmasSeason() && <Snowfall />}
 
       {isMessagesLoaded && (
         <Suspense fallback={null}>
