@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import MediaCard from "@shared/components/ui/MediaCard";
 import { useAuth } from "@shared/context/useAuth";
+import { WATCHLIST_ID } from "@shared/hooks/useWatchlist";
+import { getMediaKey } from "@shared/lib/mediaKey";
 
 export default function ListGroup({
   list,
@@ -35,6 +37,7 @@ export default function ListGroup({
   const navigate = useNavigate();
   const { user } = useAuth();
   const items = list.items || [];
+  const isWatchlist = list.id === WATCHLIST_ID;
   const backdrop = items.find((item) => item.backdrop_path)?.backdrop_path;
 
   const formatDate = (dateString) => {
@@ -158,26 +161,30 @@ export default function ListGroup({
                     onClick={() => setMenuOpen(false)}
                   />
                   <div className="absolute right-0 top-14 z-50 w-56 overflow-hidden rounded-xl border border-white/[0.06] bg-[#181a20]/95 p-1.5 shadow-[0_18px_48px_rgba(0,0,0,0.45)] backdrop-blur-2xl">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onShareList(list);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-xs font-bold text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
-                    >
-                      <Share2 size={15} className="text-zinc-500" /> Compartilhar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onEditList(list);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-xs font-bold text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
-                    >
-                      <Edit3 size={15} className="text-zinc-500" /> Editar lista
-                    </button>
+                    {!isWatchlist && (
+                      <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onShareList(list);
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-xs font-bold text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Share2 size={15} className="text-zinc-500" /> Compartilhar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onEditList(list);
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-xs font-bold text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Edit3 size={15} className="text-zinc-500" /> Editar lista
+                      </button>
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -188,17 +195,21 @@ export default function ListGroup({
                     >
                       <CheckSquare size={15} className="text-zinc-500" /> Excluir itens
                     </button>
-                    <div className="my-1 h-px bg-white/[0.06]" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onDeleteList(list.id);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-xs font-bold text-red-400 transition-colors hover:bg-red-500/10"
-                    >
-                      <Trash2 size={15} /> Excluir lista
-                    </button>
+                    {!isWatchlist && (
+                      <>
+                      <div className="my-1 h-px bg-white/[0.06]" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onDeleteList(list.id);
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-xs font-bold text-red-400 transition-colors hover:bg-red-500/10"
+                      >
+                        <Trash2 size={15} /> Excluir lista
+                      </button>
+                      </>
+                    )}
                   </div>
                 </>
               )}
@@ -244,7 +255,7 @@ export default function ListGroup({
             >
               {items.map((item) => {
                 const isSelected = selection.items.some(
-                  (selected) => selected.listId === list.id && selected.mediaId === item.id,
+                  (selected) => selected.listId === list.id && selected.key === getMediaKey(item),
                 );
                 const canSelect =
                   selection.isActive &&
@@ -252,7 +263,7 @@ export default function ListGroup({
 
                 return (
                   <div
-                    key={`${item.media_type || "movie"}-${item.id}`}
+                    key={getMediaKey(item)}
                     className="group/item relative w-[142px] flex-none snap-start sm:w-[158px] md:w-[184px] xl:w-[196px]"
                   >
                     <div className={canSelect ? "pointer-events-none" : ""}>
@@ -273,7 +284,7 @@ export default function ListGroup({
                       <button
                         type="button"
                         aria-label={isSelected ? "Desmarcar item" : "Selecionar item"}
-                        onClick={() => selection.toggleItem(list.id, item.id)}
+                        onClick={() => selection.toggleItem(list.id, item)}
                         className={`absolute inset-0 z-20 rounded-xl border-2 transition-all ${
                           isSelected
                             ? "border-red-400 bg-red-950/55 shadow-[inset_0_0_0_3px_rgba(248,113,113,0.18)]"

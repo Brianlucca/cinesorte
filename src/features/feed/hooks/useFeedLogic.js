@@ -17,7 +17,8 @@ import {
   toggleLikeReview,
   getComments,
   postComment,
-  postFreePost
+  postFreePost,
+  updateReview
 } from '@shared/api/api';
 import { useAuth } from '@shared/context/useAuth';
 import { useToast } from '@shared/context/useToast';
@@ -57,7 +58,7 @@ export function useFeedLogic() {
   const [selectedMedia, setSelectedMedia] = useState(null);
   const [postText, setPostText] = useState('');
   const [freeText, setFreeText] = useFreePostDraft(user?.uid);
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [userSearchQuery, setUserSearchQuery] = useState('');
@@ -385,7 +386,7 @@ export function useFeedLogic() {
     setSearchResults([]);
     setSelectedMedia(null);
     setPostText('');
-    setRating(5);
+    setRating(null);
   };
 
   const handleSelectMedia = (item) => { setSelectedMedia(item); setPostStep(2); };
@@ -396,16 +397,16 @@ export function useFeedLogic() {
 
     setIsSubmitting(true);
     try {
-      await postReview({
+      const created = await postReview({
         mediaId: selectedMedia.id.toString(),
         mediaType: selectedMedia.media_type || 'movie',
         mediaTitle: selectedMedia.title || selectedMedia.name || "Sem Título",
         posterPath: selectedMedia.poster_path || selectedMedia.profile_path || "",
         backdropPath: selectedMedia.backdrop_path || selectedMedia.profile_path || "",
-        rating: Number(rating),
+        rating: rating === null ? null : Number(rating),
         text: postText
       });
-      toast.success('Publicado', 'Sua avaliação foi postada!');
+      toast.success('Publicado', created?.updated ? 'Review atualizada' : 'Sua avaliação foi postada!');
       handleClosePostModal();
       showMyPosts();
     } catch {
@@ -476,6 +477,19 @@ export function useFeedLogic() {
     }
   };
 
+  const handleEdit = async (item, text) => {
+    try {
+      // Só o texto: o back mantém a nota atual.
+      await updateReview(item.id, { text });
+      setReviews(prev => prev.map(r => r.id === item.id ? { ...r, text, isEdited: true } : r));
+      toast.success('Editado', 'Sua publicação foi atualizada.');
+      return true;
+    } catch (error) {
+      toast.error('Erro', error?.message || 'Não foi possível salvar a edição.');
+      return false;
+    }
+  };
+
   const handleLike = async (reviewId) => {
     likeClickCounts.current[reviewId] = (likeClickCounts.current[reviewId] || 0) + 1;
     setReviews(prev => prev.map(r => {
@@ -539,7 +553,7 @@ export function useFeedLogic() {
       handleOpenPostModal, handleClosePostModal, handleSelectMedia, handlePostSubmit, handleFreePostSubmit, setPostStep,
       handleFollowUser, promptDelete, confirmDelete,
       closeDeleteModal: () => setDeleteModal({ isOpen: false, reviewId: null, type: null }),
-      setUserSearchQuery, handleLike, handleLoadComments, handleComment
+      setUserSearchQuery, handleEdit, handleLike, handleLoadComments, handleComment
     }
   };
 }

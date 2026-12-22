@@ -6,6 +6,8 @@ import { MentionTextarea } from "@features/media/components/reviews/MentionTexta
 import ReviewItem from "@features/media/components/reviews/ReviewItem";
 import RatingStars from "@features/media/components/reviews/RatingStars";
 import RichTextToolbar from "@features/media/components/reviews/RichTextToolbar";
+import ReviewScopeFilter from "@features/media/components/reviews/ReviewScopeFilter";
+import { isMainReview, latestRatedReviews } from "@features/media/utils/reviewList";
 
 const PRIVILEGED_LEVELS = new Set([
   "mestre da critica",
@@ -42,6 +44,7 @@ export default function ReviewsSection({
   isEliteUser,
   user: propUser,
   followingList = [],
+  showEpisodic = false,
 }) {
   const { user: contextUser } = useAuth();
   const location = useLocation();
@@ -58,11 +61,15 @@ export default function ReviewsSection({
   const [isPostingGeneral, setIsPostingGeneral] = useState(false);
   const [isFocusedGeneral, setIsFocusedGeneral] = useState(false);
   const [errorMsgGeneral, setErrorMsgGeneral] = useState(null);
+  const [scope, setScope] = useState("all");
+
+  const visibleReviews = useMemo(() => {
+    if (!showEpisodic || scope === "all") return reviews;
+    return reviews.filter((review) => isMainReview(review) === (scope === "main"));
+  }, [reviews, scope, showEpisodic]);
 
   const stats = useMemo(() => {
-    const valid = reviews.filter(
-      (review) => review.rating !== undefined && review.rating !== null,
-    );
+    const valid = latestRatedReviews(reviews);
     if (valid.length === 0) return null;
     const total = valid.reduce((sum, review) => sum + Number(review.rating), 0);
     return {
@@ -76,13 +83,14 @@ export default function ReviewsSection({
 
   const { topEliteReview, regularReviews } = useMemo(() => {
     if (typeof isEliteUser !== "function") {
-      return { topEliteReview: null, regularReviews: reviews };
+      return { topEliteReview: null, regularReviews: visibleReviews };
     }
-    const eliteReviews = reviews
+    const eliteReviews = visibleReviews
       .filter(
         (review) =>
           review.rating !== undefined &&
           review.rating !== null &&
+          review.text?.trim() &&
           isEliteUser(review.levelTitle),
       )
       .sort(
@@ -90,14 +98,14 @@ export default function ReviewsSection({
           (first.createdAt?._seconds || 0) - (second.createdAt?._seconds || 0),
       );
     const fixed = eliteReviews[0] || null;
-    const others = reviews
+    const others = visibleReviews
       .filter((review) => review.id !== fixed?.id)
       .sort(
         (first, second) =>
           (second.createdAt?._seconds || 0) - (first.createdAt?._seconds || 0),
       );
     return { topEliteReview: fixed, regularReviews: others };
-  }, [reviews, isEliteUser]);
+  }, [visibleReviews, isEliteUser]);
 
   const handleSubmitGeneral = async () => {
     if (generalRating === null && generalText.trim().length === 0) {
@@ -110,6 +118,7 @@ export default function ReviewsSection({
     }
     setIsPostingGeneral(true);
     try {
+      setScope("all");
       await onPostReview(generalRating, generalText);
       setGeneralText("");
       setGeneralRating(null);
@@ -133,6 +142,7 @@ export default function ReviewsSection({
     followingList,
     canUseRichFormatting,
     canInteract: Boolean(user),
+    showOrigin: showEpisodic,
   };
 
   return (
@@ -152,7 +162,7 @@ export default function ReviewsSection({
                   Nota CineSorte
                 </span>
                 <h3 className="mt-1 text-sm font-semibold text-white">Média da comunidade</h3>
-                <p className="mt-1 text-xs text-zinc-500">{stats.count} avaliações publicadas</p>
+                <p className="mt-1 text-xs text-zinc-500">{stats.count} {stats.count === 1 ? "avaliação publicada" : "avaliações publicadas"}</p>
               </div>
             </div>
           </div>
@@ -312,6 +322,8 @@ export default function ReviewsSection({
         </div>
       )}
 
+      {showEpisodic && <ReviewScopeFilter value={scope} onChange={setScope} />}
+
       {topEliteReview && (
         <div className="mb-9">
           <div className="mb-4 flex items-center gap-3">
@@ -323,15 +335,15 @@ export default function ReviewsSection({
               <p className="text-[11px] text-zinc-500">Uma análise selecionada da comunidade elite.</p>
             </div>
           </div>
-          <ReviewItem review={topEliteReview} isElite {...reviewItemProps} />
+          <ReviewItem key={topEliteReview.id} review={topEliteReview} isElite {...reviewItemProps} />
         </div>
       )}
 
-      <div>
+      <div className={topEliteReview && regularReviews.length === 0 ? "hidden" : ""}>
         <div className="mb-5 flex items-center justify-between border-b border-white/[0.06] pb-4">
           <h3 className="text-base font-semibold text-white">Reviews recentes</h3>
           <span className="text-[11px] font-medium text-zinc-500">
-            {reviews.length}
+            {regularReviews.length}
           </span>
         </div>
         {regularReviews.length > 0 ? (
@@ -342,7 +354,9 @@ export default function ReviewsSection({
           <div className="rounded-3xl border border-dashed border-white/10 bg-white/[0.015] p-10 text-center">
             <Star size={22} className="mx-auto text-zinc-700" />
             <p className="mt-3 text-sm font-semibold text-zinc-500">
-              Ainda não há reviews. Seja a primeira pessoa a publicar.
+              {reviews.length > 0
+                ? "Nenhuma review neste filtro."
+                : "Ainda não há reviews. Seja a primeira pessoa a publicar."}
             </p>
           </div>
         ) : null}

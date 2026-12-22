@@ -21,3 +21,11 @@ export function truncateText(text, maxLength) {
 
   return end >= text.length ? text : `${text.slice(0, end)}...`;
 }
+
+export function findFirstLink(text, { includeSpoilers = false } = {}) {
+  if (!text) return null;
+
+  const visibleText = includeSpoilers ? text : text.replace(/\|\|[^|]+\|\|/g, " ");
+  const match = visibleText.match(new RegExp(URL_SOURCE));
+  return match ? splitTrailingPunctuation(match[0])[0] : null;
+}

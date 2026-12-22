@@ -6,6 +6,8 @@ import StatsOverview from '@features/profile/components/StatsOverview';
 import ActivityFeed from '@features/profile/components/ActivityFeed';
 import ReviewsList from '@features/profile/components/ReviewsList';
 import Diary from '@features/profile/components/Diary';
+import FavoriteFilms from '@features/profile/components/FavoriteFilms';
+import RatingDistribution from '@features/profile/components/RatingDistribution';
 import AvatarSelectorModal from '@shared/components/ui/AvatarSelectorModal';
 import BackgroundSelectorModal from '@shared/components/ui/BackgroundSelectorModal';
 import UserListModal from '@shared/components/ui/UserListModal';
@@ -120,6 +122,8 @@ export default function Profile() {
 
         <ProfileLiveCard username={user.username} />
 
+        <FavoriteFilms favorites={user.favorites} onSave={actions.updateFavorites} />
+
         <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-4">
           <section className={`group relative min-h-[160px] overflow-hidden rounded-xl border bg-[#181a20] p-4 md:p-5 ${levelStyle.border}`}>
             <div className="relative flex h-full flex-col justify-between">
@@ -194,6 +198,8 @@ export default function Profile() {
           </section>
         )}
 
+        <RatingDistribution />
+
         <section className="min-h-[500px] overflow-hidden rounded-xl border border-white/[0.06] bg-[#181a20] p-4 md:p-5">
           <div className="mb-5 flex flex-col justify-between gap-4 border-b border-white/[0.06] pb-3 md:flex-row md:items-center">
             <div className="scrollbar-hide flex gap-5 overflow-x-auto">
@@ -235,7 +241,9 @@ export default function Profile() {
                 />
               </>
             )}
-            {ui.activeTab === 'diary' && <Diary items={data.diaryItems} />}
+            {ui.activeTab === 'diary' && (
+              <Diary items={data.diaryItems} onAddRewatch={actions.createRewatch} onRemoveRewatch={actions.removeRewatch} />
+            )}
           </div>
 
         </section>
@@ -272,18 +280,21 @@ export default function Profile() {
             <h3 className="mb-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">Como ganhar XP</h3>
             <div className="grid gap-3">
               {[
-                { label: 'Escrever review', xp: '+20 XP', icon: MessageSquare, tone: 'text-violet-300 bg-violet-500/10 border-violet-400/15' },
+                { label: 'Avaliar com nota', hint: 'Só na 1ª vez de cada filme, série, temporada ou episódio. Publicar de novo atualiza a review, sem XP.', xp: '+20 XP', icon: MessageSquare, tone: 'text-violet-300 bg-violet-500/10 border-violet-400/15' },
                 { label: 'Marcar assistido', xp: '+10 XP', icon: CheckCircle, tone: 'text-emerald-300 bg-emerald-500/10 border-emerald-400/15' },
                 { label: 'Dar curtida', xp: '+5 XP', icon: Heart, tone: 'text-red-300 bg-red-500/10 border-red-400/15' },
               ].map((item) => (
-                <div key={item.label} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.018] p-4">
+                <div key={item.label} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.018] p-4">
                   <div className="flex items-center gap-3">
                     <span className={`grid h-10 w-10 place-items-center rounded-xl border ${item.tone}`}>
                       <item.icon size={17} />
                     </span>
-                    <span className="text-sm font-bold text-zinc-200">{item.label}</span>
+                    <span className="text-sm font-bold text-zinc-200">
+                      {item.label}
+                      {item.hint && <span className="mt-1 block text-xs font-normal text-zinc-500">{item.hint}</span>}
+                    </span>
                   </div>
-                  <span className="rounded-lg border border-white/[0.06] bg-black/25 px-3 py-1 text-xs font-semibold text-zinc-200">{item.xp}</span>
+                  <span className="shrink-0 rounded-lg border border-white/[0.06] bg-black/25 px-3 py-1 text-xs font-semibold text-zinc-200">{item.xp}</span>
                 </div>
               ))}
             </div>

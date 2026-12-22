@@ -12,6 +12,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import RatingStars from "@features/media/components/reviews/RatingStars";
 import RichTextToolbar from "@features/media/components/reviews/RichTextToolbar";
 import FreePostStep from "@features/feed/components/FreePostStep";
 
@@ -254,15 +255,12 @@ export default function CreatePostModal({ isOpen, onClose, form, actions, user }
               <aside className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4 lg:self-start">
                 <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Sua nota</span>
                 <div className="mt-2 flex items-end gap-1">
-                  <strong className="text-3xl font-semibold tracking-[-0.04em] text-white">{form.rating}</strong>
+                  <strong className="text-3xl font-semibold tracking-[-0.04em] text-white">{form.rating?.toLocaleString("pt-BR") ?? "–"}</strong>
                   <span className="mb-1 text-xs font-medium text-zinc-600">/ 5</span>
                 </div>
-                <div className="mt-4 flex gap-1.5 lg:flex-wrap">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button key={star} type="button" onClick={() => actions.setRating(star)} className="transition-transform hover:scale-110 active:scale-90" aria-label={`${star} estrelas`}>
-                      <Star size={23} className={star <= form.rating ? "fill-yellow-300 text-yellow-300" : "fill-white/[0.035] text-zinc-700"} />
-                    </button>
-                  ))}
+                <div className="mt-4">
+                  <RatingStars value={form.rating} onChange={actions.setRating} size={28} />
+                  <p className="mt-2 text-[10px] text-zinc-600">Toque para meia estrela; de novo para inteira.</p>
                 </div>
                 <p className="mt-4 border-t border-white/[0.06] pt-3 text-[10px] leading-5 text-zinc-600">Sua nota e seu texto aparecerão juntos no Feed Social.</p>
               </aside>

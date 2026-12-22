@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import api, { moveMediaBetweenLists, shareList } from '@shared/api/api';
+import api, { moveMediaBetweenLists, removeMediaFromList, shareList } from '@shared/api/api';
 import { useToast } from '@shared/context/useToast';
+import { refreshWatchlist } from '@shared/hooks/useWatchlist';
+import { getMediaKey } from '@shared/lib/mediaKey';
 
 export function useMyListsLogic() {
   const [lists, setLists] = useState([]);
@@ -54,15 +56,16 @@ export function useMyListsLogic() {
     setSelectedItems([]);
   }, []);
 
-  const toggleItemSelection = useCallback((listId, mediaId) => {
+  const toggleItemSelection = useCallback((listId, media) => {
     if (activeListId && activeListId !== listId) return;
 
     setSelectedItems(prev => {
-      const exists = prev.find(item => item.listId === listId && item.mediaId === mediaId);
+      const key = getMediaKey(media);
+      const exists = prev.find(item => item.listId === listId && item.key === key);
       if (exists) {
         return prev.filter(item => item !== exists);
       } else {
-        return [...prev, { listId, mediaId }];
+        return [...prev, { listId, key, mediaId: media.id, mediaType: media.media_type || 'movie' }];
       }
     });
   }, [activeListId]);
@@ -103,19 +106,20 @@ export function useMyListsLogic() {
 
   const confirmDeleteSelected = useCallback(async () => {
     try {
-      await Promise.all(selectedItems.map(item => 
-        api.delete(`/users/lists/${item.listId}/media/${item.mediaId}`)
+      await Promise.all(selectedItems.map(item =>
+        removeMediaFromList(item.listId, item.mediaId, item.mediaType)
       ));
+      refreshWatchlist();
 
       setLists(prevLists => prevLists.map(list => {
         const itemsToRemove = selectedItems
           .filter(selected => selected.listId === list.id)
-          .map(selected => selected.mediaId);
+          .map(selected => selected.key);
         
         if (itemsToRemove.length > 0) {
           return { 
             ...list, 
-            items: list.items.filter(item => !itemsToRemove.includes(item.id)),
+            items: list.items.filter(item => !itemsToRemove.includes(getMediaKey(item))),
             updatedAt: new Date().toISOString()
           };
         }
@@ -221,18 +225,20 @@ export function useMyListsLogic() {
         sourceListId,
         targetListId,
         mediaId: mediaItem.id,
+        mediaType: mediaItem.media_type || 'movie',
       });
+      refreshWatchlist();
 
       setLists((current) => current.map((list) => {
         if (list.id === sourceListId) {
           return {
             ...list,
-            items: (list.items || []).filter((item) => String(item.id) !== String(mediaItem.id)),
+            items: (list.items || []).filter((item) => getMediaKey(item) !== getMediaKey(mediaItem)),
           };
         }
         if (list.id === targetListId) {
           const alreadyContains = (list.items || []).some(
-            (item) => String(item.id) === String(mediaItem.id),
+            (item) => getMediaKey(item) === getMediaKey(mediaItem),
           );
           return alreadyContains
             ? list

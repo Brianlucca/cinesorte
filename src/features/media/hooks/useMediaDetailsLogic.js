@@ -25,6 +25,14 @@ import {
 import { useToast } from "@shared/context/useToast";
 import { useAuth } from "@shared/context/useAuth";
 import { readInteraction, writeInteraction } from "@shared/lib/interactionCache";
+import { getMediaKey } from "@shared/lib/mediaKey";
+import {
+  buildPendingReview,
+  confirmReview,
+  latestRatedReviews,
+  mergeFetchedReviews,
+  normalizeReviews,
+} from "@features/media/utils/reviewList";
 
 export function useMediaDetailsLogic() {
   const { type, id } = useParams();
@@ -54,6 +62,8 @@ export function useMediaDetailsLogic() {
     awards: false,
   });
 
+  const currentMedia = useRef(`${type}-${id}`);
+  currentMedia.current = `${type}-${id}`;
   const likeTimeouts = useRef({});
   const likeClickCounts = useRef({});
 
@@ -89,7 +99,7 @@ export function useMediaDetailsLogic() {
 
   const communityStats = useMemo(() => {
     if (!reviews || reviews.length === 0) return null;
-    const validReviews = reviews.filter((r) => r.rating !== undefined && r.rating !== null);
+    const validReviews = latestRatedReviews(reviews);
     if (validReviews.length === 0) return null;
     const total = validReviews.reduce((acc, curr) => acc + Number(curr.rating), 0);
     return {
@@ -118,6 +128,10 @@ export function useMediaDetailsLogic() {
       setProviders([]);
       setSimilar([]);
 
+      // Vai primeiro: em HTTP/1.1 as chamadas secundárias ocupam as 6 conexões do host.
+      const detailsRequest = getMovieDetails(type, id);
+      detailsRequest.catch(() => {});
+
       getProviders(type, id)
         .then((value) => {
           if (alive()) setProviders(Array.isArray(value) ? value : []);
@@ -126,23 +140,14 @@ export function useMediaDetailsLogic() {
           if (alive()) setProviders([]);
         });
 
-      getMediaReviews(id)
-        .then((reviewsRaw) => {
-          if (!alive()) return;
-          setReviews(
-            Array.isArray(reviewsRaw)
-              ? reviewsRaw.map((r) => ({
-                  ...r,
-                  isLikedByCurrentUser: !!r.isLikedByCurrentUser,
-                  likesCount: Number(r.likesCount) || 0,
-                  replies: r.replies || [],
-                  isEliteReview: r.isEliteReview === true,
-                }))
-              : [],
-          );
+      getMediaReviews(id, { includeEpisodic: type === "tv" })
+        .then((data) => {
+          if (alive()) {
+            setReviews((prev) => mergeFetchedReviews(prev, normalizeReviews(data)));
+          }
         })
         .catch(() => {
-          if (alive()) setReviews([]);
+          if (alive()) setReviews((prev) => mergeFetchedReviews(prev, []));
         });
 
       if (user?.username) {
@@ -183,7 +188,7 @@ export function useMediaDetailsLogic() {
       }
 
       try {
-        const mediaData = await getMovieDetails(type, id);
+        const mediaData = await detailsRequest;
         if (!alive()) return;
         setMedia(mediaData);
         const recommendations = mediaData.recommendations?.results || [];
@@ -237,10 +242,25 @@ export function useMediaDetailsLogic() {
     }
   };
 
+  const refreshAfterPost = async () => {
+    const pageKey = `${type}-${id}`;
+    try {
+      const updated = await getMediaReviews(id, { includeEpisodic: type === "tv" });
+      if (currentMedia.current === pageKey) {
+        setReviews((prev) => mergeFetchedReviews(prev, normalizeReviews(updated)));
+      }
+    } catch {
+      toast.error("Erro", "Publicada, mas a lista não atualizou. Recarregue a página.");
+    }
+  };
+
   const handlePostReview = async (rating, text, isElite = false) => {
     if (!user) return requireLogin("Entre para avaliar este título.");
+    const pending = buildPendingReview({ user, mediaId: id.toString(), rating, text });
+    setReviews((prev) => [pending, ...prev]);
+    let created;
     try {
-      await postReview({
+      created = await postReview({
         mediaId: id.toString(),
         mediaType: type,
         mediaTitle: media.title || media.name,
@@ -256,15 +276,14 @@ export function useMediaDetailsLogic() {
           { persist: false },
         );
       }
-      toast.success("Sucesso", "Publicado com sucesso!");
-      invalidateReviewsCache();
-      const updated = await getMediaReviews(id);
-      setReviews(updated);
     } catch (error) {
-      const msg = error.response?.data?.message || "Erro ao publicar.";
-      toast.error("Aviso", msg);
+      setReviews((prev) => prev.filter((r) => r.id !== pending.id));
+      toast.error("Aviso", error?.message || "Erro ao publicar.");
       throw error;
     }
+    setReviews((prev) => confirmReview(prev, pending.id, created?.id));
+    toast.success("Sucesso", created?.updated ? "Review atualizada" : "Publicado com sucesso!");
+    refreshAfterPost();
   };
 
   const handleEditReview = async (reviewId, newText, newRating) => {
@@ -393,7 +412,7 @@ export function useMediaDetailsLogic() {
       toast.error("Aviso", msg);
       setUserLists((currentLists) => currentLists.map((list) =>
         String(list.id) === String(listId)
-          ? { ...list, items: (list.items || []).filter((item) => String(item.id) !== String(media.id)) }
+          ? { ...list, items: (list.items || []).filter((item) => getMediaKey(item) !== getMediaKey({ id: media.id, media_type: type })) }
           : list,
       ));
       return false;
@@ -413,12 +432,12 @@ export function useMediaDetailsLogic() {
     setAddingToListId(listId);
     setUserLists((currentLists) => currentLists.map((list) =>
       String(list.id) === String(listId)
-        ? { ...list, items: (list.items || []).filter((item) => String(item.id) !== String(media.id)) }
+        ? { ...list, items: (list.items || []).filter((item) => getMediaKey(item) !== getMediaKey({ id: media.id, media_type: type })) }
         : list,
     ));
 
     try {
-      await removeMediaFromList(listId, media.id);
+      await removeMediaFromList(listId, media.id, type);
       toast.success("Removido", "Título removido da coleção.");
       return true;
     } catch (e) {

@@ -1,3 +1,5 @@
+import { getEpisodicPath } from "@shared/lib/episodicMedia";
+
 export function formatRelative(value) {
   if (!value) return "";
   const date = new Date(value);
@@ -19,6 +21,7 @@ export function formatMessageTime(value) {
 export function getMediaTypeLabel(type) {
   if (type === "tv") return "Serie";
   if (type === "episode") return "Episodio";
+  if (type === "season") return "Temporada";
   return "Filme";
 }
 
@@ -40,12 +43,9 @@ export function getMediaDetailsPath(media = {}) {
   const cleanId = String(rawId).replace(/^(movie-|tv-)/, "");
   const mediaType = media.mediaType || media.media_type || (media.name ? "tv" : "movie");
 
-  if (mediaType === "episode" || (cleanId.includes("-s") && cleanId.includes("-e"))) {
-    const match = cleanId.match(/^(\d+)-s(\d+)-e(\d+)$/);
-    if (!match) return `/app/tv/${cleanId}`;
-    const [, tvId, season, episode] = match;
-    return `/app/tv/${tvId}/season/${season}/episode/${episode}`;
-  }
+  const episodicPath = getEpisodicPath(cleanId);
+  if (episodicPath) return episodicPath;
+  if (mediaType === "episode") return `/app/tv/${cleanId}`;
 
   if (mediaType === "person") return `/app/person/${cleanId}`;
   return `/app/${mediaType === "tv" ? "tv" : "movie"}/${cleanId}`;

@@ -29,18 +29,24 @@ const cachedGet = (url, options = {}, ttl = 60000) => {
 
   const request = api.get(url, options)
     .then((data) => {
-      responseCache.set(key, { data, expiresAt: Date.now() + ttl });
+      if (pendingGets.get(key) === request) {
+        responseCache.set(key, { data, expiresAt: Date.now() + ttl });
+      }
       return data;
     })
-    .finally(() => pendingGets.delete(key));
+    .finally(() => {
+      if (pendingGets.get(key) === request) pendingGets.delete(key);
+    });
 
   pendingGets.set(key, request);
   return request;
 };
 
 export const clearApiCache = (prefix = "") => {
-  for (const key of responseCache.keys()) {
-    if (!prefix || key.startsWith(prefix)) responseCache.delete(key);
+  for (const cache of [responseCache, pendingGets]) {
+    for (const key of cache.keys()) {
+      if (!prefix || key.startsWith(prefix)) cache.delete(key);
+    }
   }
 };
 
@@ -125,7 +131,8 @@ export const createOrUpdateList = (listData) => api.post("/users/lists", listDat
 export const cloneList = (data) => api.post("/users/lists/clone", data);
 export const addMediaToList = (listId, mediaItem) => api.post("/users/lists/add", { listId, mediaItem });
 export const moveMediaBetweenLists = (data) => api.post("/users/lists/move", data);
-export const removeMediaFromList = (listId, mediaId) => api.delete(`/users/lists/${listId}/media/${mediaId}`);
+export const removeMediaFromList = (listId, mediaId, mediaType) =>
+  api.delete(`/users/lists/${listId}/media/${mediaId}`, { params: mediaType ? { mediaType } : undefined });
 export const deleteList = (listId) => api.delete(`/users/lists/${listId}`);
 
 export const followUser = (targetUsername) => api.post("/social/follow", { targetUserId: targetUsername });
@@ -150,14 +157,25 @@ export const getGlobalFeed = (cursor = null) => cachedGet("/social/feed/global",
 export const getFollowingFeed = (cursor = null, { includePosts = false } = {}) =>
   cachedGet("/social/feed/following", { params: { ...(cursor && { cursor }), ...(includePosts && { includePosts: 1 }) } }, 15000);
 export const getSharedListsFeed = (cursor = null) => cachedGet("/social/feed/collections", { params: cursor ? { cursor } : {} }, 15000);
+export const getLinkPreview = (url) => cachedGet("/social/link-preview", { params: { url } }, 600000);
 export const shareList = (data) => api.post("/social/share-list", data);
-export const deleteListShare = (shareId) => api.delete(`/social/share-list/${shareId}`).then((response) => {
-  clearApiCache("/social/feed/following");
+const clearFeedCache = (response) => {
+  clearApiCache("/social/feed/");
   return response;
-});
+};
+export const deleteListShare = (shareId) => api.delete(`/social/share-list/${shareId}`).then(clearFeedCache);
 export const getListDetails = (username, listId) => api.get(`/social/lists/${username}/${listId}`);
 
-export const getMediaReviews = (mediaId) => cachedGet(`/social/reviews/${mediaId}`, {}, 15000);
+export const getMediaReviews = (mediaId, { includeEpisodic = false } = {}) =>
+  cachedGet(`/social/reviews/${mediaId}`, includeEpisodic ? { params: { includeEpisodic: 1 } } : {}, 15000);
+const clearReviewCache = (response) => {
+  clearApiCache("/social/reviews/");
+  return response;
+};
+
+export const getFriendRatings = (mediaId, mediaType) =>
+  cachedGet(`/social/reviews/${mediaId}/friends`, { params: { mediaType } }, 60000);
+export const getRatingDistribution = () => api.get("/social/rating-distribution");
 
 export const getUserReviews = (username, lastCreatedAt) =>
   api.get(`/social/user-reviews/${username}${lastCreatedAt ? `?lastCreatedAt=${lastCreatedAt}` : ""}`);
@@ -172,6 +190,8 @@ export const getUserReviewsCount = (username) =>
 
 export const postReview = (reviewData) => api.post("/social/reviews", reviewData).then((response) => {
   invalidateTasteRecommendations();
+  clearReviewCache();
+  clearApiCache("/social/feed/");
   return response;
 });
 export const postFreePost = (text) => api.post("/social/posts", { text }).then((response) => {
@@ -180,18 +200,21 @@ export const postFreePost = (text) => api.post("/social/posts", { text }).then((
 });
 export const updateReview = (reviewId, data) => api.put(`/social/reviews/${reviewId}`, data).then((response) => {
   invalidateTasteRecommendations();
+  clearReviewCache();
+  clearApiCache("/social/feed/");
   return response;
 });
 export const deleteReview = (reviewId) => api.delete(`/social/reviews/${reviewId}`).then((response) => {
   invalidateTasteRecommendations();
+  clearReviewCache();
   clearApiCache("/social/feed/following");
   return response;
 });
-export const toggleLikeReview = (reviewId) => api.post(`/social/reviews/${reviewId}/like`);
+export const toggleLikeReview = (reviewId) => api.post(`/social/reviews/${reviewId}/like`).then(clearFeedCache).then(clearReviewCache);
 export const getComments = (reviewId) => api.get(`/social/comments/${reviewId}`);
-export const postComment = (data) => api.post("/social/comments", data);
-export const updateComment = (commentId, data) => api.put(`/social/comments/${commentId}`, data);
-export const deleteComment = (commentId) => api.delete(`/social/comments/${commentId}`);
+export const postComment = (data) => api.post("/social/comments", data).then(clearFeedCache).then(clearReviewCache);
+export const updateComment = (commentId, data) => api.put(`/social/comments/${commentId}`, data).then(clearReviewCache);
+export const deleteComment = (commentId) => api.delete(`/social/comments/${commentId}`).then(clearReviewCache);
 
 export const recordInteraction = (data) => api.post("/users/interact", data).then((response) => {
   invalidateTasteRecommendations();
@@ -199,6 +222,15 @@ export const recordInteraction = (data) => api.post("/users/interact", data).the
 });
 export const getUserInteractions = () => api.get("/users/interactions");
 export const getMediaInteraction = (mediaId) => cachedGet(`/users/interactions/${mediaId}`, {}, 15000);
+const clearInteractionCache = (mediaId) => (response) => {
+  clearApiCache(`/users/interactions/${mediaId}:`);
+  return response;
+};
+export const addRewatch = (mediaId, data) =>
+  api.post(`/users/interactions/${encodeURIComponent(mediaId)}/rewatches`, data).then(clearInteractionCache(mediaId));
+export const deleteRewatch = (mediaId, rewatchId) =>
+  api.delete(`/users/interactions/${encodeURIComponent(mediaId)}/rewatches/${encodeURIComponent(rewatchId)}`)
+    .then(clearInteractionCache(mediaId));
 export const getWatchDiary = (year) => api.get("/users/diary", { params: { year } });
 export const getWatchProgress = () => api.get("/watch-progress");
 export const getExtensionStatus = () => api.get("/watch-progress/extension/status");

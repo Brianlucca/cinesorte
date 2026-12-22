@@ -9,6 +9,7 @@ import {
 } from "@shared/lib/mediaDetailsPrefetch";
 import { getReleaseStatus } from "@shared/lib/releaseStatus";
 import ReleaseBadge from "@shared/components/ui/ReleaseBadge";
+import WatchlistButton from "@shared/components/ui/WatchlistButton";
 import { useRailOverflow } from "@features/dashboard/hooks/useRailOverflow";
 
 const variants = {
@@ -160,14 +161,14 @@ function MovieRow({ title, items, variant = "poster", withBackdrop = false }) {
           const infoLabel = release?.dayLabel || year;
 
           return (
+            <div key={`${item.id}-${index}`} className={`relative flex-none snap-start ${layout.card}`}>
             <Link
-              key={`${item.id}-${index}`}
               to={`/app/${mediaType}/${item.id}`}
               onMouseEnter={() => scheduleMovieDetailsPrefetch(mediaType, item.id)}
               onMouseLeave={() => cancelMovieDetailsPrefetch(mediaType, item.id)}
               onFocus={() => prefetchMovieDetails(mediaType, item.id)}
               onPointerDown={() => prefetchMovieDetails(mediaType, item.id)}
-              className={`flex-none snap-start ${layout.card} group/card rounded-xl transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400`}
+              className={`group/card block rounded-xl transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400`}
             >
               <article
                 className={`${layout.frame} relative overflow-hidden rounded-xl bg-white/[0.025]`}
@@ -242,6 +243,8 @@ function MovieRow({ title, items, variant = "poster", withBackdrop = false }) {
                 </div>
               )}
             </Link>
+            <WatchlistButton media={item} mediaType={mediaType} className="absolute right-2.5 top-11 z-10 md:right-3 md:top-12" />
+            </div>
           );
         })}
         <div className="w-1 md:w-6 flex-none" aria-hidden="true" />

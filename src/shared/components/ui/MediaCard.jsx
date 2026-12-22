@@ -5,6 +5,7 @@ import {
   prefetchMovieDetails,
   scheduleMovieDetailsPrefetch,
 } from '@shared/lib/mediaDetailsPrefetch';
+import WatchlistButton from '@shared/components/ui/WatchlistButton';
 
 export default function MediaCard({ media, variant = 'default', subtitle }) {
   if (!media.poster_path) return null;
@@ -24,6 +25,7 @@ export default function MediaCard({ media, variant = 'default', subtitle }) {
 
   if (variant === 'home') {
     return (
+      <div className="relative">
       <Link
         to={`/app/${type}/${media.id}`}
         onMouseEnter={() => scheduleMovieDetailsPrefetch(type, media.id)}
@@ -59,17 +61,20 @@ export default function MediaCard({ media, variant = 'default', subtitle }) {
           )}
         </div>
       </Link>
+      <WatchlistButton media={media} mediaType={type} className="absolute right-2.5 top-11 z-10 md:right-3 md:top-12" />
+      </div>
     );
   }
 
   return (
+    <div className="relative h-full transition-transform duration-300 hover:-translate-y-2">
     <Link
       to={`/app/${type}/${media.id}`}
       onMouseEnter={() => scheduleMovieDetailsPrefetch(type, media.id)}
       onMouseLeave={() => cancelMovieDetailsPrefetch(type, media.id)}
       onFocus={() => prefetchMovieDetails(type, media.id)}
       onPointerDown={() => prefetchMovieDetails(type, media.id)}
-      className="group relative flex flex-col bg-white/[0.02] border border-white/5 hover:border-white/10 hover:bg-white/[0.04] rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-2 shadow-xl"
+      className="group relative flex h-full flex-col bg-white/[0.02] border border-white/5 hover:border-white/10 hover:bg-white/[0.04] rounded-2xl overflow-hidden transition-all duration-300 shadow-xl"
     >
       <div className="aspect-[2/3] w-full relative overflow-hidden bg-zinc-900/50">
         <img
@@ -97,5 +102,7 @@ export default function MediaCard({ media, variant = 'default', subtitle }) {
         </div>
       </div>
     </Link>
+    <WatchlistButton media={media} mediaType={type} className="absolute right-3 top-12 z-10" />
+    </div>
   );
 }

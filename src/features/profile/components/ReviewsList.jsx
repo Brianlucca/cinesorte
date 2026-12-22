@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Film, MessageSquare, Star } from 'lucide-react';
+import { getEpisodicPath } from "@shared/lib/episodicMedia";
+import MediaKindLabel from "@shared/components/ui/MediaKindLabel";
 
 const REVIEWS_PER_PAGE = 10;
 
@@ -10,17 +12,8 @@ function getMediaLink(review) {
 
   if (review.mediaType === 'person') return `/app/person/${cleanId}`;
 
-  const episodeMatch = idStr.match(/^(?:tv-)?(\d+)-s(\d+)-e(\d+)$/);
-  if (episodeMatch) {
-    const [, tvId, season, episode] = episodeMatch;
-    return `/app/tv/${tvId}/season/${parseInt(season, 10)}/episode/${parseInt(episode, 10)}`;
-  }
-
-  const seasonMatch = idStr.match(/^(?:tv-)?(\d+)-s(\d+)$/);
-  if (seasonMatch) {
-    const [, tvId, season] = seasonMatch;
-    return `/app/tv/${tvId}/season/${parseInt(season, 10)}`;
-  }
+  const episodicPath = getEpisodicPath(idStr);
+  if (episodicPath) return episodicPath;
 
   if (review.mediaType === 'episode' || review.mediaType === 'tv') return `/app/tv/${cleanId}`;
   return `/app/${review.mediaType || 'movie'}/${cleanId}`;
@@ -31,12 +24,6 @@ function formatDate(dateValue) {
   const date = dateValue._seconds ? new Date(dateValue._seconds * 1000) : new Date(dateValue);
   if (Number.isNaN(date.getTime())) return 'Data desconhecida';
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-function getTypeLabel(type) {
-  if (type === 'tv' || type === 'episode') return 'Série';
-  if (type === 'person') return 'Artista';
-  return 'Filme';
 }
 
 export default function ReviewsList({ reviews, hasMore = false, loadingMore = false, onLoadMore }) {
@@ -132,7 +119,7 @@ export default function ReviewsList({ reviews, hasMore = false, loadingMore = fa
               <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.08)_10%,rgba(17,18,22,0.34)_45%,#111216_100%)]" />
               <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
                 <span className="rounded-lg border border-white/[0.06] bg-black/40 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-zinc-200 backdrop-blur-xl">
-                  {getTypeLabel(review.mediaType)}
+                  <MediaKindLabel mediaId={review.mediaId} mediaType={review.mediaType} title={review.mediaTitle} />
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-yellow-300/20 bg-black/40 px-3 py-1.5 text-[10px] font-semibold text-yellow-300 backdrop-blur-xl">
                   <Star size={11} className="fill-current" />

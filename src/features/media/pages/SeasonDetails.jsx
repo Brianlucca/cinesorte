@@ -9,6 +9,7 @@ import {
   Star,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import ReviewsSection from "@features/media/components/reviews/ReviewsSection";
 import { useSeasonDetailsLogic } from "@features/media/hooks/useSeasonDetailsLogic";
 
 const PROVIDERS = { netflix: "Netflix", "prime-video": "Prime Video", "disney-plus": "Disney+", max: "Max", globoplay: "Globoplay", "paramount-plus": "Paramount+", "apple-tv-plus": "Apple TV+", crunchyroll: "Crunchyroll" };
@@ -23,7 +24,8 @@ const formatDate = (date) => {
 };
 
 export default function SeasonDetails() {
-  const { seasonData, tvShow, loading, tvId, watchProgress } = useSeasonDetailsLogic();
+  const { seasonData, tvShow, loading, tvId, watchProgress, reviewsMediaId, reviews, followingList, actions } =
+    useSeasonDetailsLogic();
 
   if (loading) {
     return (
@@ -137,7 +139,7 @@ export default function SeasonDetails() {
       </header>
 
       <div className="relative z-20 mx-auto grid max-w-[1380px] grid-cols-1 gap-10 px-5 sm:px-8 md:px-10 lg:grid-cols-12 lg:gap-14 xl:px-12">
-        <main className="lg:col-span-8 xl:col-span-9">
+        <main className="min-w-0 lg:col-span-8 xl:col-span-9">
           <div className="mb-7 flex items-end justify-between gap-4 border-b border-white/[0.06] pb-5">
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-300">
@@ -149,50 +151,53 @@ export default function SeasonDetails() {
           </div>
 
           {episodes.length > 0 ? (
-            <ol className="space-y-2.5">
+            <ol
+              key={seasonData.season_number}
+              className="max-h-[70svh] space-y-2.5 overflow-y-auto pr-2 [scrollbar-width:thin]"
+            >
               {episodes.map((episode) => {
                 const progress = watchProgress.find((item) => String(item.tmdbId) === String(tvId) && Number(item.seasonNumber) === Number(seasonData.season_number) && Number(item.episodeNumber) === Number(episode.episode_number));
                 return (
                 <li key={episode.id}>
                   <Link
                     to={`/app/tv/${tvId}/season/${seasonData.season_number}/episode/${episode.episode_number}`}
-                    className="group grid overflow-hidden rounded-xl bg-white/[0.025] transition-colors hover:bg-white/[0.045] sm:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)]"
+                    className="group grid grid-cols-[112px_minmax(0,1fr)] overflow-hidden rounded-xl bg-white/[0.025] transition-colors hover:bg-white/[0.045] sm:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)]"
                   >
-                    <div className="relative aspect-video overflow-hidden bg-zinc-900 sm:aspect-auto sm:min-h-[150px]">
+                    <div className="relative min-h-[84px] overflow-hidden bg-zinc-900 sm:min-h-[150px]">
                       {episode.still_path ? (
                         <img
                           src={`https://image.tmdb.org/t/p/w500${episode.still_path}`}
                           alt={episode.name}
-                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                           loading="lazy"
                         />
                       ) : (
-                        <div className="grid h-full place-items-center bg-gradient-to-br from-zinc-800 to-zinc-900 text-xs font-semibold text-zinc-600">
+                        <div className="grid h-full place-items-center bg-gradient-to-br from-zinc-800 to-zinc-900 text-center text-[10px] font-semibold text-zinc-600 sm:text-xs">
                           Imagem indisponível
                         </div>
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent sm:bg-gradient-to-r" />
-                      <span className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-md">
+                      <span className="absolute bottom-3 left-3 hidden rounded-full sm:inline bg-black/55 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-md">
                         Episódio {episode.episode_number}
                       </span>
                     </div>
 
-                    <div className="flex min-w-0 flex-col justify-center p-4 md:p-5">
+                    <div className="flex min-w-0 flex-col justify-center p-3 sm:p-4 md:p-5">
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
                           <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-violet-300/80">
                             S{String(seasonData.season_number).padStart(2, "0")} · E{String(episode.episode_number).padStart(2, "0")}
                           </span>
-                          <h3 className="mt-1.5 text-base font-semibold leading-tight text-white transition-colors group-hover:text-violet-200 md:text-lg">
+                          <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-tight sm:mt-1.5 sm:text-base text-white transition-colors group-hover:text-violet-200 md:text-lg">
                             {episode.name}
                           </h3>
                         </div>
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.035] text-zinc-500 transition-all group-hover:bg-white group-hover:text-black">
+                        <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-full border sm:grid sm:border border-white/[0.08] bg-white/[0.035] text-zinc-500 transition-all group-hover:bg-white group-hover:text-black">
                           <ChevronRight size={17} />
                         </span>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-3 text-[10px] font-bold text-zinc-500">
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] sm:mt-3 font-bold text-zinc-500">
                         <span className="inline-flex items-center gap-1.5">
                           <Calendar size={12} /> {formatDate(episode.air_date)}
                         </span>
@@ -209,10 +214,10 @@ export default function SeasonDetails() {
                         )}
                       </div>
 
-                      <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-zinc-400 md:text-sm">
+                      <p className="mt-3 hidden text-xs leading-relaxed text-zinc-400 sm:line-clamp-2 md:text-sm">
                         {episode.overview || "Abra o episódio para conferir todos os detalhes."}
                       </p>
-                      {progress && <div className="mt-4">
+                      {progress && <div className="mt-2 sm:mt-4">
                         <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold text-zinc-400"><span className="inline-flex items-center gap-1.5"><PlayCircle size={12} className="text-violet-300" />Assistido no {PROVIDERS[progress.provider] || progress.provider}</span><span>{Number(progress.durationSeconds) > 0 ? Math.min(100, Math.round((Number(progress.positionSeconds) / Number(progress.durationSeconds)) * 100)) : 0}%</span></div>
                         <div className="h-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-violet-500" style={{ width: `${Number(progress.durationSeconds) > 0 ? Math.min(100, Math.round((Number(progress.positionSeconds) / Number(progress.durationSeconds)) * 100)) : 0}%` }} /></div>
                       </div>}
@@ -227,6 +232,30 @@ export default function SeasonDetails() {
               Os episódios desta temporada ainda não foram divulgados.
             </div>
           )}
+
+          <section id="avaliacoes" className="relative mt-12 scroll-mt-24 overflow-visible border-t border-white/[0.07] pt-8">
+            <div className="mb-7">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-300">
+                Conversa da comunidade
+              </span>
+              <h2 className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-white md:text-2xl">
+                Avaliações da temporada
+              </h2>
+            </div>
+            <ReviewsSection
+              key={reviewsMediaId}
+              reviews={reviews}
+              onPostReview={actions.handlePostReview}
+              onReply={actions.handlePostReply}
+              onLike={actions.handleLikeReview}
+              onDelete={actions.handleDeleteReview}
+              onDeleteComment={actions.handleDeleteComment}
+              onEditReview={actions.handleEditReview}
+              onEditReply={actions.handleEditReply}
+              onLoadReplies={actions.handleLoadReplies}
+              followingList={followingList}
+            />
+          </section>
         </main>
 
         <aside className="lg:col-span-4 xl:col-span-3">

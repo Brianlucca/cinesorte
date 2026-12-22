@@ -14,7 +14,9 @@ import { useAuth } from "@shared/context/useAuth";
 import { mediaPrefetchHandlers, warmRail } from "@shared/lib/mediaDetailsPrefetch";
 import { getReleaseStatus } from "@shared/lib/releaseStatus";
 import ReleaseBadge from "@shared/components/ui/ReleaseBadge";
+import WatchlistButton from "@shared/components/ui/WatchlistButton";
 import { useRailOverflow } from "@features/dashboard/hooks/useRailOverflow";
+import { getEpisodicPath } from "@shared/lib/episodicMedia";
 
 const TMDB_IMAGE = "https://image.tmdb.org/t/p";
 const PAGE_X = "px-5 sm:px-6 md:px-10 xl:px-14 2xl:px-16";
@@ -43,7 +45,7 @@ function mediaPath(item = {}) {
   const mediaType = getMediaType(item);
   const id = item.mediaId || item.id;
   if (!id) return "/app";
-  return `/app/${mediaType === "tv" ? "tv" : "movie"}/${String(id).replace(/^(movie-|tv-)/, "")}`;
+  return getEpisodicPath(id) || `/app/${mediaType === "tv" ? "tv" : "movie"}/${String(id).replace(/^(movie-|tv-)/, "")}`;
 }
 
 function mediaTarget(item = {}) {
@@ -148,12 +150,21 @@ function TopItemCard({ item, index }) {
   const { mediaType, mediaId } = mediaTarget(item);
   const release = getReleaseStatus(item, mediaType);
   const infoLabel = release?.dayLabel || getMediaYear(item);
+  const savedMedia = {
+    ...item,
+    id: mediaId,
+    title: getMediaName(item),
+    poster_path: item.poster_path || item.posterPath,
+    backdrop_path: item.backdrop_path || item.backdropPath,
+    vote_average: rating,
+  };
 
   return (
+    <div className="relative w-[168px] flex-none snap-start sm:w-[250px]">
     <Link
       to={mediaPath(item)}
       {...mediaPrefetchHandlers(mediaType, mediaId)}
-      className="group/card w-[168px] flex-none snap-start sm:w-[250px]"
+      className="group/card block"
     >
       <span className="relative flex h-[235px] items-end sm:h-[285px]">
         <span
@@ -210,6 +221,8 @@ function TopItemCard({ item, index }) {
         </span>
       </span>
     </Link>
+    <WatchlistButton media={savedMedia} mediaType={mediaType} className="absolute right-2.5 top-11 z-20" />
+    </div>
   );
 }
 
