@@ -151,7 +151,10 @@ export const getFollowingFeed = (cursor = null, { includePosts = false } = {}) =
   cachedGet("/social/feed/following", { params: { ...(cursor && { cursor }), ...(includePosts && { includePosts: 1 }) } }, 15000);
 export const getSharedListsFeed = (cursor = null) => cachedGet("/social/feed/collections", { params: cursor ? { cursor } : {} }, 15000);
 export const shareList = (data) => api.post("/social/share-list", data);
-export const deleteListShare = (shareId) => api.delete(`/social/share-list/${shareId}`);
+export const deleteListShare = (shareId) => api.delete(`/social/share-list/${shareId}`).then((response) => {
+  clearApiCache("/social/feed/following");
+  return response;
+});
 export const getListDetails = (username, listId) => api.get(`/social/lists/${username}/${listId}`);
 
 export const getMediaReviews = (mediaId) => cachedGet(`/social/reviews/${mediaId}`, {}, 15000);
@@ -181,6 +184,7 @@ export const updateReview = (reviewId, data) => api.put(`/social/reviews/${revie
 });
 export const deleteReview = (reviewId) => api.delete(`/social/reviews/${reviewId}`).then((response) => {
   invalidateTasteRecommendations();
+  clearApiCache("/social/feed/following");
   return response;
 });
 export const toggleLikeReview = (reviewId) => api.post(`/social/reviews/${reviewId}/like`);
