@@ -254,7 +254,7 @@ export default function CreatePostModal({ isOpen, onClose, form, actions, user }
               <aside className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4 lg:self-start">
                 <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Sua nota</span>
                 <div className="mt-2 flex items-end gap-1">
-                  <strong className="text-3xl font-semibold tracking-[-0.04em] text-white">{form.rating}</strong>
+                  <strong className="text-3xl font-semibold tracking-[-0.04em] text-white">{form.rating ?? "–"}</strong>
                   <span className="mb-1 text-xs font-medium text-zinc-600">/ 5</span>
                 </div>
                 <div className="mt-4 flex gap-1.5 lg:flex-wrap">
