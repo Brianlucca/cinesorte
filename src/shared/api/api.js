@@ -210,6 +210,8 @@ export const getEpisodeDetails = (tvId, seasonNumber, episodeNumber) =>
 export const getProviders = (type, id) => cachedGet(`/tmdb/providers/${type}/${id}`, {}, 10 * 60 * 1000);
 export const getTrending = (timeWindow) => cachedGet(`/tmdb/trending/${timeWindow}`, { timeout: 12000 }, 5 * 60 * 1000);
 export const getDiscover = (params) => cachedGet("/tmdb/discover", { params }, 5 * 60 * 1000);
+export const getChristmas = (mediaType) =>
+  cachedGet("/tmdb/christmas", { params: { media_type: mediaType } }, 30 * 60 * 1000);
 export const getNowPlaying = () => cachedGet("/tmdb/now-playing", {}, 5 * 60 * 1000);
 export const getTmdbSearch = (query, language) => cachedGet(
   "/tmdb/search",
