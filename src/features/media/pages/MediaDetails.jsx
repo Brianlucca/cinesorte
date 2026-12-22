@@ -18,7 +18,7 @@ import {
   Twitter,
   User,
 } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useMediaDetailsLogic } from "@features/media/hooks/useMediaDetailsLogic";
 import { useMediaTheme } from "@features/media/hooks/useMediaTheme";
@@ -30,6 +30,11 @@ import TrailerModal from "@features/media/components/TrailerModal";
 import MediaRecommendations from "@features/media/components/MediaRecommendations";
 import { getReleaseStatus } from "@shared/lib/releaseStatus";
 import ReleaseBadge from "@shared/components/ui/ReleaseBadge";
+import WatchlistButton from "@shared/components/ui/WatchlistButton";
+import FriendsRatings from "@features/media/components/FriendsRatings";
+import { WATCHLIST_ID } from "@shared/hooks/useWatchlist";
+
+const BANNER_WAIT_LIMIT_MS = 1500;
 
 const SectionHeading = ({ eyebrow, children, aside }) => (
   <div className="mb-5 flex items-end justify-between gap-4">
@@ -55,6 +60,7 @@ const getStatusColor = (status) => {
 
 export default function MediaDetails() {
   const location = useLocation();
+  const { type, id } = useParams();
   const castRailRef = useRef(null);
   const {
     media,
@@ -118,6 +124,7 @@ export default function MediaDetails() {
       }
     };
 
+    const giveUp = window.setTimeout(finish, BANNER_WAIT_LIMIT_MS);
     image.onload = decode;
     image.onerror = finish;
     image.src = banner;
@@ -125,6 +132,7 @@ export default function MediaDetails() {
 
     return () => {
       active = false;
+      window.clearTimeout(giveUp);
     };
   }, [banner]);
 
@@ -213,11 +221,12 @@ export default function MediaDetails() {
       <AddToListModal
         isOpen={modals.addToList}
         onClose={() => setModals((previous) => ({ ...previous, addToList: false }))}
-        lists={userLists}
+        lists={userLists.filter((list) => list.id !== WATCHLIST_ID)}
         onAdd={actions.handleAddToList}
         onRemove={actions.handleRemoveFromList}
         onCreate={actions.handleCreateList}
         mediaId={media.id}
+        mediaType={type}
         addingToListId={addingToListId}
         mediaTitle={title}
       />
@@ -366,6 +375,7 @@ export default function MediaDetails() {
                   <Heart size={17} fill={interactions.liked ? "currentColor" : "none"} />
                   {interactions.liked ? "Favoritado" : "Favoritar"}
                 </button>
+                <WatchlistButton media={media} mediaType={type} variant="pill" />
                 <button
                   type="button"
                   onClick={openList}
@@ -389,6 +399,8 @@ export default function MediaDetails() {
 
       <div className="relative z-20 mx-auto grid max-w-[1380px] grid-cols-1 gap-10 px-5 sm:px-8 md:px-10 lg:grid-cols-12 lg:gap-14 xl:px-12">
         <main className="space-y-12 lg:col-span-8 md:space-y-14">
+          <FriendsRatings mediaId={id} mediaType={type} />
+
           <section className="max-w-4xl border-t border-white/[0.07] pt-8">
             <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--media-accent-text)]">
               A história
@@ -513,6 +525,8 @@ export default function MediaDetails() {
           <section id="avaliacoes" className="relative scroll-mt-24 overflow-visible border-t border-white/[0.07] pt-8">
             <SectionHeading eyebrow="Sua voz importa">Avaliações da comunidade</SectionHeading>
             <ReviewsSection
+              key={`${type}-${id}`}
+              showEpisodic={type === "tv"}
               reviews={reviews}
               onPostReview={actions.handlePostReview}
               onReply={actions.handlePostReply}
@@ -744,12 +758,12 @@ export default function MediaDetails() {
         </div>
       )}
 
-      <div className={`fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-1.5 rounded-2xl border border-white/10 bg-zinc-900/90 p-2 shadow-2xl backdrop-blur-2xl md:hidden ${trailerKey ? "" : "justify-center"}`}>
+      <div className={`fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-1 rounded-2xl border border-white/10 bg-zinc-900/90 p-2 shadow-2xl backdrop-blur-2xl md:hidden ${trailerKey ? "" : "justify-center"}`}>
         {trailerKey && (
           <button
             type="button"
             onClick={openTrailer}
-            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--media-accent)] px-3 text-xs font-semibold text-[var(--media-accent-contrast)] shadow-[0_8px_24px_var(--media-accent-glow)]"
+            className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-[var(--media-accent)] px-1.5 text-xs font-semibold text-[var(--media-accent-contrast)] shadow-[0_8px_24px_var(--media-accent-glow)]"
           >
             <Play size={16} className="fill-current" /> Trailer
           </button>
@@ -758,7 +772,7 @@ export default function MediaDetails() {
           type="button"
           onClick={() => actions.handleInteract("watched")}
           aria-label="Marcar como assistido"
-          className={`grid h-11 w-11 place-items-center rounded-xl ${
+          className={`grid h-11 w-10 shrink-0 place-items-center rounded-xl ${
             interactions.watched ? "bg-emerald-500 text-white" : "text-zinc-300 hover:bg-white/10"
           }`}
         >
@@ -768,17 +782,18 @@ export default function MediaDetails() {
           type="button"
           onClick={() => actions.handleInteract("like")}
           aria-label="Favoritar"
-          className={`grid h-11 w-11 place-items-center rounded-xl ${
+          className={`grid h-11 w-10 shrink-0 place-items-center rounded-xl ${
             interactions.liked ? "bg-red-500 text-white" : "text-zinc-300 hover:bg-white/10"
           }`}
         >
           <Heart size={19} fill={interactions.liked ? "currentColor" : "none"} />
         </button>
+        <WatchlistButton media={media} mediaType={type} variant="bar" />
         <button
           type="button"
           onClick={openList}
           aria-label="Adicionar à lista"
-          className="grid h-11 w-11 place-items-center rounded-xl text-zinc-300 hover:bg-white/10"
+          className="grid h-11 w-10 shrink-0 place-items-center rounded-xl text-zinc-300 hover:bg-white/10"
         >
           <Plus size={19} />
         </button>
@@ -786,7 +801,7 @@ export default function MediaDetails() {
           type="button"
           onClick={actions.handleShare}
           aria-label="Compartilhar"
-          className="grid h-11 w-11 place-items-center rounded-xl text-zinc-300 hover:bg-white/10"
+          className="grid h-11 w-10 shrink-0 place-items-center rounded-xl text-zinc-300 hover:bg-white/10"
         >
           <Share2 size={18} />
         </button>
