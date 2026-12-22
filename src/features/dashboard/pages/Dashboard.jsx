@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDashboardLogic } from "@features/dashboard/hooks/useDashboardLogic";
-import api, { getAccessibleLiveWatchPartyRooms, getFollowingFeed, getGlobalFeed } from "@shared/api/api";
+import api, { getAccessibleLiveWatchPartyRooms, getChristmas, getFollowingFeed, getGlobalFeed } from "@shared/api/api";
 import Hero, { HERO_SLIDE_DURATION } from "@features/dashboard/components/Hero";
 import HomeExperience from "@features/dashboard/components/HomeExperience";
 import MovieRow from "@features/dashboard/components/MovieRow";
@@ -8,6 +8,7 @@ import TrailerRow from "@features/dashboard/components/TrailerRow";
 import ContinueWatching from "@features/dashboard/components/ContinueWatching";
 import InTheaters from "@features/dashboard/components/InTheaters";
 import { useAuth } from "@shared/context/useAuth";
+import { isChristmasSeason } from "@shared/lib/christmas";
 import {
   DASHBOARD_HERO_SET_CACHE_PREFIX,
   DASHBOARD_LISTS_CACHE_PREFIX,
@@ -199,6 +200,7 @@ export default function Dashboard() {
   const [socialPreview, setSocialPreview] = useState({ items: [] });
   const [userLists, setUserLists] = useState([]);
   const [liveHeroItems, setLiveHeroItems] = useState([]);
+  const [christmas, setChristmas] = useState({ movies: [], series: [] });
 
   latestHeroDataRef.current = data;
   latestCurrentHeroRef.current = currentHero;
@@ -272,6 +274,23 @@ export default function Dashboard() {
 
     return () => window.clearTimeout(timeout);
   }, [heroCacheKey, heroExpiresAt]);
+
+  useEffect(() => {
+    if (!isChristmasSeason()) return undefined;
+
+    let active = true;
+    Promise.allSettled([getChristmas("movie"), getChristmas("tv")]).then((results) => {
+      if (!active) return;
+      const [movies, series] = results.map((result) =>
+        result.status === "fulfilled" && Array.isArray(result.value) ? result.value : [],
+      );
+      setChristmas({ movies, series });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleHeroSlideChange = useCallback((activeIndex) => {
     writeCachedHeroSet(
@@ -461,6 +480,7 @@ export default function Dashboard() {
     );
 
   const becauseSeed = data.becauseSeed;
+  const rowData = { ...data, christmasMovies: christmas.movies, christmasSeries: christmas.series };
   const sections = [
     { id: "recommendedMovies", title: user ? "Escolhidos para você" : "Filmes para descobrir", variant: "poster" },
     {
@@ -471,6 +491,8 @@ export default function Dashboard() {
       variant: "poster",
     },
     { id: "trendingDay", title: "Em alta hoje", variant: "poster" },
+    { id: "christmasMovies", title: "Filmes de Natal", variant: "poster" },
+    { id: "christmasSeries", title: "Séries no clima de Natal", variant: "poster" },
     {
       id: "animeTrending",
       title: "Central do anime",
@@ -550,7 +572,7 @@ export default function Dashboard() {
         )}
 
         {sections.map((section) => {
-          const items = data[section.id];
+          const items = rowData[section.id];
           if (!items || items.length === 0) return null;
 
           return (
