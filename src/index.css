@@ -435,3 +435,16 @@ body {
     animation: none;
   }
 }
+
+@keyframes snow-fall {
+  from { transform: translate3d(0, -10px, 0); }
+  to { transform: translate3d(var(--snow-drift), 100vh, 0); }
+}
+
+.snowflake {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  background: #fff;
+  animation: snow-fall linear infinite;
+}
