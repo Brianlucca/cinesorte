@@ -193,7 +193,7 @@ export const usePersonDetails = (id) => {
     if (!user) return toast.error('Login necessário', 'Entre para comentar.');
 
     try {
-      await postReview({
+      const created = await postReview({
         mediaId: uniquePersonId,
         mediaType: 'person',
         mediaTitle: details.name || 'Artista',
@@ -202,7 +202,7 @@ export const usePersonDetails = (id) => {
         rating,
         text,
       });
-      toast.success('Publicado', 'Seu comentário foi enviado!');
+      toast.success('Publicado', created?.updated ? 'Review atualizada' : 'Seu comentário foi enviado!');
       const updatedReviews = await getMediaReviews(uniquePersonId);
       setReviews(normalizeReviews(updatedReviews, userId, userUid, username));
     } catch (requestError) {
