@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import api from '@shared/api/api';
 import { useAuth } from '@shared/context/useAuth';
 import { useToast } from '@shared/context/useToast';
+import { useWatchlist, WATCHLIST_ID } from '@shared/hooks/useWatchlist';
+
+const GENRE_BASED_TYPES = ['documentary', 'anime', 'animation'];
 
 export function useRouletteLogic() {
   const { user } = useAuth();
@@ -17,6 +20,24 @@ export function useRouletteLogic() {
   const [source, setSource] = useState('global');
   const [userLists, setUserLists] = useState([]);
   const [selectedListId, setSelectedListId] = useState('all');
+  const watchlist = useWatchlist();
+
+  const selectList = (listId) => {
+    setSelectedListId(listId);
+    if (listId === WATCHLIST_ID) {
+      setSelectedMediaType((current) => (GENRE_BASED_TYPES.includes(current) ? 'all' : current));
+    }
+  };
+
+  const changeSource = (nextSource) => {
+    setSource(nextSource);
+    if (nextSource === 'user') setSelectedGenre(null);
+  };
+
+  const pickWatchlist = () => {
+    changeSource('user');
+    selectList(WATCHLIST_ID);
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -113,6 +134,8 @@ export function useRouletteLogic() {
 
         if (selectedListId === 'all') {
           pool = userLists.flatMap((list) => list.items || []);
+        } else if (selectedListId === WATCHLIST_ID) {
+          pool = watchlist;
         } else {
           const targetList = userLists.find((list) => list.id === selectedListId);
           pool = targetList?.items || [];
@@ -186,11 +209,9 @@ export function useRouletteLogic() {
       setSelectedGenre,
       setSelectedMediaType,
       spinRoulette,
-      setSource: (nextSource) => {
-        setSource(nextSource);
-        if (nextSource === 'user') setSelectedGenre(null);
-      },
-      setSelectedListId,
+      setSource: changeSource,
+      setSelectedListId: selectList,
+      pickWatchlist,
     },
   };
 }
