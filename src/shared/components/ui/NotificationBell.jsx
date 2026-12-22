@@ -193,7 +193,7 @@ export default function NotificationBell({ mobileHeaderScrolled = false, inline 
       }
     } else if (notif.type === "level_up") {
       navigate("/app/profile");
-    } else if (notif.type === "list_share") {
+    } else if (notif.type === "list_share" || !notif.mediaId) {
       navigate("/app/feed");
     }
   };

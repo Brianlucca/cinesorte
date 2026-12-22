@@ -77,7 +77,7 @@ export default function Feed() {
               </div>
               <h1 className="text-3xl font-semibold leading-tight tracking-[-0.035em] text-zinc-100 sm:text-4xl">Feed Social</h1>
               <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-500">
-                Reviews, coleções e descobertas das pessoas que fazem parte do seu universo cinéfilo.
+                Reviews, publicações, coleções e descobertas das pessoas que fazem parte do seu universo cinéfilo.
               </p>
             </div>
 
@@ -93,7 +93,7 @@ export default function Feed() {
               <UserPlus size={14} className="text-violet-400" />
               <strong className="text-zinc-200">{user?.followersCount || 0}</strong> seguidores
             </span>
-            <span className="inline-flex items-center gap-2">
+            <span className={`inline-flex items-center gap-2 ${state.loading ? "invisible" : ""}`}>
               <MessageCircle size={14} className="text-violet-400" />
               <strong className="text-zinc-200">{state.reviews.length}</strong> publicações carregadas
             </span>
@@ -126,8 +126,8 @@ export default function Feed() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-zinc-300 sm:text-base">O que você assistiu recentemente?</span>
-                <span className="mt-1 hidden text-xs text-zinc-600 sm:block">Compartilhe uma avaliação com a comunidade</span>
+                <span className="block truncate text-sm font-semibold text-zinc-300 sm:text-base">O que você quer compartilhar?</span>
+                <span className="mt-1 hidden text-xs text-zinc-600 sm:block">Avalie um título ou publique qualquer coisa: um plano, um link, uma novidade</span>
               </div>
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-zinc-950">
                 <PenLine size={17} />
@@ -172,6 +172,7 @@ export default function Feed() {
                         onDelete={actions.promptDelete}
                         onLike={actions.handleLike}
                         onLoadComments={actions.handleLoadComments}
+                        onComment={actions.handleComment}
                       />
                       {state.feedType === "following" && interstitial && (
                         interstitial.type === "trailer"
@@ -204,17 +205,17 @@ export default function Feed() {
                 </h2>
                 <p className="relative mx-auto mt-3 max-w-md text-sm leading-6 text-zinc-500">
                   {state.feedType === "mine"
-                    ? "Você ainda não publicou avaliações. Conte para a comunidade o que assistiu por último."
+                    ? "Você ainda não publicou nada. Avalie um título ou conte qualquer coisa para a comunidade."
                     : state.feedType === "collections"
                       ? "Siga outros exploradores para acompanhar as coleções que eles compartilham."
-                      : "Siga pessoas, explore novos perfis ou publique sua primeira avaliação para movimentar este espaço."}
+                      : "Siga pessoas, avalie um título ou publique qualquer coisa para movimentar este espaço."}
                 </p>
                 {state.feedType !== "collections" && (
                   <button
                     onClick={actions.handleOpenPostModal}
                     className="relative mt-7 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-xs font-black text-zinc-950 transition-colors hover:bg-violet-100"
                   >
-                    <Plus size={16} /> Publicar avaliação
+                    <Plus size={16} /> Avaliar ou publicar
                   </button>
                 )}
               </div>
@@ -394,7 +395,7 @@ export default function Feed() {
       >
         <div className="space-y-6 p-2">
           <p className="text-sm leading-relaxed text-zinc-400">
-            Esta ação removerá permanentemente sua avaliação do feed. Tem certeza de que deseja continuar?
+            Esta ação removerá permanentemente sua publicação do feed. Tem certeza de que deseja continuar?
           </p>
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={actions.closeDeleteModal} className="px-5 py-3 text-xs font-bold text-zinc-500 transition-colors hover:text-white">
