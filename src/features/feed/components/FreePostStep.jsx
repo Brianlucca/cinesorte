@@ -1,9 +1,12 @@
 import { useRef } from "react";
 import { ArrowRight, ChevronLeft, Loader2 } from "lucide-react";
+import { MentionTextarea } from "@features/media/components/reviews/MentionTextarea";
 import RichTextToolbar from "@features/media/components/reviews/RichTextToolbar";
+import { useMentionableUsers } from "@features/feed/hooks/useMentionableUsers";
 
 export default function FreePostStep({ form, actions, onClose, canUseRichFormatting }) {
   const textareaRef = useRef(null);
+  const mentionableUsers = useMentionableUsers(form.freeText);
   const updateText = (value) => actions.setFreeText(value.slice(0, 500));
 
   return (
@@ -23,13 +26,14 @@ export default function FreePostStep({ form, actions, onClose, canUseRichFormatt
         />
 
         <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.08] bg-black/15 transition-colors focus-within:border-violet-400/35">
-          <textarea
-            ref={textareaRef}
+          <MentionTextarea
+            inputRefExternal={textareaRef}
             value={form.freeText}
-            onChange={(event) => updateText(event.target.value)}
+            onChange={updateText}
+            followingList={mentionableUsers}
             placeholder="Conte o que quiser: tô indo assistir Duna, um link, uma novidade..."
             maxLength={500}
-            className="min-h-[170px] w-full resize-none bg-transparent p-4 text-sm leading-6 text-zinc-100 outline-none placeholder:text-zinc-600"
+            className="block min-h-[170px] w-full resize-none bg-transparent p-4 text-sm leading-6 text-zinc-100 outline-none placeholder:text-zinc-600"
             onFocus={({ target }) => target.setSelectionRange(target.value.length, target.value.length)}
             autoFocus
           />
