@@ -15,6 +15,7 @@ import LevelBadge from "@shared/components/ui/LevelBadge";
 import { MentionTextarea } from "@features/media/components/reviews/MentionTextarea";
 import RatingStars from "@features/media/components/reviews/RatingStars";
 import RichTextToolbar from "@features/media/components/reviews/RichTextToolbar";
+import { getEpisodicLabel, getEpisodicPath } from "@shared/lib/episodicMedia";
 
 function SpoilerText({ children, isRevealed }) {
   return (
@@ -163,6 +164,7 @@ export default function ReviewItem({
   followingList,
   canUseRichFormatting,
   canInteract = true,
+  showOrigin = false,
 }) {
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
@@ -185,7 +187,10 @@ export default function ReviewItem({
 
   const replies = useMemo(() => review.replies || [], [review.replies]);
   const isLiked = !!review.isLikedByCurrentUser;
-  const isOwner = !!review.isOwner;
+  const isPending = !!review.isPending;
+  const isSyncing = isPending || !!review.isLocal;
+  const isOwner = !!review.isOwner && !isSyncing;
+  const originLabel = showOrigin ? getEpisodicLabel(review.mediaId) : null;
   const hasText = review.text && review.text.trim().length > 0;
   const hasRating = review.rating !== null && review.rating !== undefined;
   const reviewHasSpoiler = hasSpoilerMarkup(review.text);
@@ -376,7 +381,15 @@ export default function ReviewItem({
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-zinc-500">
-                <span>{formatCreatedAt(review.createdAt)}</span>
+                {originLabel && (
+                  <Link
+                    to={getEpisodicPath(review.mediaId)}
+                    className="rounded-full border border-violet-400/25 bg-violet-400/10 px-2.5 py-1 text-[10px] font-semibold text-violet-200 transition-colors hover:bg-violet-400/20"
+                  >
+                    {originLabel}
+                  </Link>
+                )}
+                <span>{isPending ? "Publicando..." : formatCreatedAt(review.createdAt)}</span>
                 {review.isEdited && <span>(editado)</span>}
                 {reviewHasSpoiler && (
                   <button
@@ -494,7 +507,7 @@ export default function ReviewItem({
           )}
 
           <div className="flex items-center gap-1 border-t border-white/[0.05] pt-3">
-            {canInteract ? (
+            {isSyncing ? null : canInteract ? (
               <>
                 <button
                   onClick={() => onLike(review.id)}

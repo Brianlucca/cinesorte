@@ -6,10 +6,6 @@ export function getDiaryMediaTitle(item) {
   return item.mediaTitle || item.title || item.name || 'Conteúdo sem título';
 }
 
-export function getDiaryMediaTypeLabel(item) {
-  return item.mediaType === 'tv' ? 'Série' : 'Filme';
-}
-
 function firstImagePath(...paths) {
   return paths.find((path) => typeof path === 'string' && path.trim().length > 0) || '';
 }

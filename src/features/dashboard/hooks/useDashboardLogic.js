@@ -13,6 +13,7 @@ import {
   getMovieDetails,
 } from "@shared/api/api";
 import { useAuth } from "@shared/context/useAuth";
+import { parseEpisodicId } from "@shared/lib/episodicMedia";
 import {
   DASHBOARD_BECAUSE_CACHE_PREFIX,
   DASHBOARD_SECTIONS_CACHE_PREFIX,
@@ -735,7 +736,7 @@ export function useDashboardLogic() {
 
     const toSeed = (rawId, mediaType, title) => {
       const id = String(rawId ?? "").replace(/^(movie-|tv-)/, "");
-      if (!id || !title) return null;
+      if (!id || !title || parseEpisodicId(id)) return null;
       return {
         id,
         mediaType: mediaType === "tv" ? "tv" : "movie",

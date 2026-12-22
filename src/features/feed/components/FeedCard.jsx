@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Star,
   Trash2,
+  Pencil,
   MessageCircle,
   Share2,
   Heart,
@@ -14,6 +15,12 @@ import {
 } from "lucide-react";
 import { useToast } from "@shared/context/useToast";
 import LevelBadge from "@shared/components/ui/LevelBadge";
+import CommentForm from "@features/feed/components/CommentForm";
+import FeedTextEditor from "@features/feed/components/FeedTextEditor";
+import LinkEmbed from "@features/feed/components/LinkEmbed";
+import { URL_SOURCE, splitTrailingPunctuation, truncateText } from "@features/feed/utils/links";
+import { getEpisodicPath } from "@shared/lib/episodicMedia";
+import MediaKindLabel from "@shared/components/ui/MediaKindLabel";
 
 function SpoilerText({ children, isRevealed }) {
   return (
@@ -38,14 +45,26 @@ function hasSpoilerMarkup(text) {
 }
 
 function renderInlineContent(text, spoilersRevealed = false) {
-  const pattern = /(\|\|[^|]+\|\||\*\*[^*]+\*\*|\*[^*]+\*|@[a-zA-Z0-9_]+)/g;
+  const pattern = new RegExp(`(\\|\\|[^|]+\\|\\||${URL_SOURCE}|\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|@[a-zA-Z0-9_]+)`, "g");
 
   return text.split(pattern).filter(Boolean).map((part, index) => {
     if (/^\|\|[^|]+\|\|$/.test(part)) {
       return (
         <SpoilerText key={`spoiler-${index}`} isRevealed={spoilersRevealed}>
-          {part.slice(2, -2)}
+          {spoilersRevealed ? renderInlineContent(part.slice(2, -2), true) : part.slice(2, -2)}
         </SpoilerText>
+      );
+    }
+
+    if (/^https?:\/\//.test(part)) {
+      const [url, trailing] = splitTrailingPunctuation(part);
+      return (
+        <Fragment key={`link-${index}`}>
+          <a href={url} target="_blank" rel="noopener noreferrer" className="break-all text-violet-400 underline underline-offset-2 transition-colors hover:text-violet-300">
+            {url}
+          </a>
+          {trailing}
+        </Fragment>
       );
     }
 
@@ -117,34 +136,26 @@ function buildMediaLink(item) {
     return `/app/person/${rawId.replace(/^person-/, "")}`;
   }
 
-  const episodeMatch = rawId.match(/^(?:tv-)?(\d+)-s(\d+)-e(\d+)$/);
-  if (episodeMatch || item.mediaType === "episode") {
-    const match = episodeMatch || rawId.match(/^(?:tv-)?(\d+)-s(\d+)-e(\d+)$/);
-    if (match) {
-      const [, tvId, season, episode] = match;
-      return `/app/tv/${tvId}/season/${parseInt(season)}/episode/${parseInt(episode)}`;
-    }
-  }
-
-  const seasonMatch = rawId.match(/^(?:tv-)?(\d+)-s(\d+)$/);
-  if (seasonMatch) {
-    const [, tvId, season] = seasonMatch;
-    return `/app/tv/${tvId}/season/${parseInt(season)}`;
-  }
+  const episodicPath = getEpisodicPath(rawId);
+  if (episodicPath) return episodicPath;
 
   return `/app/${item.mediaType || "movie"}/${rawId.replace(/^(movie-|tv-)/, "")}`;
 }
 
-export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
+export default function FeedCard({ item, onDelete, onEdit, onLike, onLoadComments, onComment }) {
   const [visibleComments, setVisibleComments] = useState(3);
+  const [isCommentOpen, setIsCommentOpen] = useState(false);
   const [loadingComments, setLoadingComments] = useState(false);
   const [isLikeAnimating, setIsLikeAnimating] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [reviewSpoilerDisabled, setReviewSpoilerDisabled] = useState(false);
   const [disabledReplySpoilers, setDisabledReplySpoilers] = useState({});
   const toast = useToast();
 
   const isListShare = item.type === "list_share";
+  const isPost = item.type === "post";
+  const typeLabel = isListShare ? "Coleção" : isPost ? "Publicação" : "Avaliação";
   const displayUsername = item.username || item.nickname || "Anônimo";
   const photoURL = item.userPhoto || item.photoURL || null;
   const replies = item.replies || [];
@@ -164,9 +175,9 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
   };
 
   const handleShare = async () => {
-    const shareUrl = isListShare
-      ? `${window.location.origin}/app/lists/${item.username}/${item.attachmentId}`
-      : `${window.location.origin}${mediaLink}`;
+    const reviewPath = isPost ? "/app/feed" : mediaLink;
+    const sharePath = isListShare ? `/app/lists/${item.username}/${item.attachmentId}` : reviewPath;
+    const shareUrl = `${window.location.origin}${sharePath}`;
 
     if (navigator.share) {
       try {
@@ -188,6 +199,7 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
   };
 
   const handleLoadCommentsClick = async () => {
+    setIsCommentOpen(true);
     if (replies.length === 0 && commentsCount > 0) {
       setLoadingComments(true);
       await onLoadComments(item.id);
@@ -197,6 +209,12 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
     setVisibleComments((prev) => (prev === 0 ? 3 : prev + 5));
   };
 
+  const handleCommentSubmit = async (text) => {
+    const sent = await onComment(item.id, text);
+    if (sent) setVisibleComments(Number.MAX_SAFE_INTEGER);
+    return sent;
+  };
+
   const toggleReplySpoiler = (replyId) => {
     setDisabledReplySpoilers((current) => ({
       ...current,
@@ -204,8 +222,29 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
     }));
   };
 
+  const handleSaveEdit = async (text) => {
+    const saved = await onEdit(item, text);
+    if (saved) setIsEditing(false);
+    return saved;
+  };
+
   const listItems = Array.isArray(item.listItems) ? item.listItems : [];
-  const visibleText = isExpanded || !item.text || item.text.length <= maxTextLength ? item.text : `${item.text.slice(0, maxTextLength)}...`;
+  const truncatedText = truncateText(item.text, maxTextLength);
+  const textBody = isEditing ? (
+    <FeedTextEditor initialText={item.text || ""} onSave={handleSaveEdit} onCancel={() => setIsEditing(false)} />
+  ) : (
+    <div className="min-w-0 flex-1 break-words text-sm font-normal leading-6 text-zinc-300 sm:text-[15px] sm:leading-7">
+      {renderRichText(isExpanded ? item.text : truncatedText, reviewSpoilerDisabled)}
+      {truncatedText !== item.text && (
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="ml-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-violet-400 hover:text-violet-300"
+        >
+          {isExpanded ? "Ler menos" : "Continuar lendo"}
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <article
@@ -240,7 +279,8 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
               <span>{formatDate(item.createdAt)}</span>
               <span className="text-zinc-700">•</span>
-              <span className="text-violet-500/80">{isListShare ? "Coleção" : "Avaliação"}</span>
+              <span className="text-violet-500/80">{typeLabel}</span>
+              {item.isEdited && <span>(editado)</span>}
               {!isListShare && itemHasSpoiler && (
                 <button
                   type="button"
@@ -255,9 +295,21 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
         </div>
 
         <div className="flex items-center gap-2">
+          {isOwner && !isListShare && (
+            <button
+              type="button"
+              onClick={() => setIsEditing((current) => !current)}
+              aria-label="Editar"
+              aria-pressed={isEditing}
+              className="rounded-full p-2.5 text-zinc-500 transition-colors hover:bg-violet-400/10 hover:text-violet-300"
+            >
+              <Pencil size={18} />
+            </button>
+          )}
           {isOwner && (
             <button
               onClick={() => onDelete(item.id, isListShare ? "list_share" : "review")}
+              aria-label="Excluir"
               className="rounded-full p-2.5 text-zinc-500 transition-colors hover:bg-red-400/10 hover:text-red-400"
             >
               <Trash2 size={18} />
@@ -315,6 +367,8 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
               </div>
             </div>
           </Link>
+        ) : isPost ? (
+          textBody
         ) : (
           <div className="overflow-hidden rounded-lg bg-[#111216]">
             <Link to={mediaLink} className="group/media relative block h-52 overflow-hidden sm:h-60">
@@ -333,9 +387,9 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
               )}
               <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.08)_10%,rgba(9,9,11,0.28)_45%,#09090b_100%)]" />
 
-              <div className="absolute left-3.5 top-3.5">
-                <span className="rounded-full bg-black/55 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-zinc-200 backdrop-blur-md">
-                  {item.mediaType === "tv" ? "Série" : item.mediaType === "person" ? "Artista" : "Filme"}
+              <div className="absolute inset-x-3.5 top-3.5 flex">
+                <span className="truncate rounded-full bg-black/55 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-zinc-200 backdrop-blur-md">
+                  <MediaKindLabel mediaId={item.mediaId} mediaType={item.mediaType} title={item.mediaTitle} />
                 </span>
               </div>
 
@@ -355,19 +409,9 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
               </div>
             </Link>
 
-            {item.text ? (
+            {item.text || isEditing ? (
               <div className="flex items-start justify-between gap-5 border-t border-white/[0.06] px-4 py-4 sm:px-5">
-                <div className="min-w-0 flex-1 text-sm font-normal leading-6 text-zinc-300 sm:text-[15px] sm:leading-7">
-                    {renderRichText(visibleText, reviewSpoilerDisabled)}
-                    {item.text.length > maxTextLength && (
-                      <button
-                        onClick={() => setIsExpanded(!isExpanded)}
-                        className="ml-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-violet-400 hover:text-violet-300"
-                      >
-                        {isExpanded ? "Ler menos" : "Continuar lendo"}
-                      </button>
-                    )}
-                </div>
+                {textBody}
                 {item.rating !== null && item.rating !== undefined && (
                   <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-yellow-300">
                     <Star size={13} className="fill-current" /> {Number(item.rating).toFixed(1)}
@@ -385,6 +429,10 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
           </div>
         )}
 
+        {!isListShare && (
+          <LinkEmbed text={[item.content, item.text].filter(Boolean).join("\n")} includeSpoilers={reviewSpoilerDisabled} />
+        )}
+
         <div className="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-4">
           <div className="flex items-center gap-2 sm:gap-3">
             <button
@@ -397,7 +445,7 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
               <span>{item.likesCount || 0}</span>
             </button>
 
-            <button onClick={handleLoadCommentsClick} className="flex items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-300">
+            <button onClick={handleLoadCommentsClick} aria-label="Comentários" className="flex items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-300">
               <MessageCircle size={18} />
               <span>{commentsCount}</span>
             </button>
@@ -408,7 +456,7 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
           </div>
         </div>
 
-        {replies.length > 0 && (
+        {(replies.length > 0 || isCommentOpen) && (
           <div className="mt-5 animate-in slide-in-from-top-2 border-t border-white/[0.06] pt-3 duration-300">
             {displayedReplies.map((reply) => (
               <div key={reply.id} className="group/reply flex gap-3 border-b border-white/[0.05] py-3 last:border-0">
@@ -459,6 +507,8 @@ export default function FeedCard({ item, onDelete, onLike, onLoadComments }) {
             {loadingComments && replies.length === 0 && (
               <div className="text-center text-xs font-bold uppercase tracking-[0.18em] text-zinc-500">Carregando comentários...</div>
             )}
+
+            {isCommentOpen && <CommentForm onSubmit={handleCommentSubmit} />}
           </div>
         )}
       </div>

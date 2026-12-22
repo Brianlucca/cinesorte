@@ -11,21 +11,21 @@ export function MentionTextarea({
   onFocus,
   maxLength = 500,
   inputRefExternal,
+  autoFocus,
 }) {
   const { inputRef, showMentions, mentionIndex, filteredUsers, handleChange, handleKeyDown, insertMention } =
-    useMentionInput({ value, onChange, followingList });
+    useMentionInput({ value, onChange, followingList, inputRefExternal });
   const [anchorRect, setAnchorRect] = useState(null);
-  const ref = inputRefExternal || inputRef;
 
   useEffect(() => {
-    if (!showMentions || !ref.current) {
+    if (!showMentions || !inputRef.current) {
       setAnchorRect(null);
       return undefined;
     }
 
     const updateRect = () => {
-      if (!ref.current) return;
-      setAnchorRect(ref.current.getBoundingClientRect());
+      if (!inputRef.current) return;
+      setAnchorRect(inputRef.current.getBoundingClientRect());
     };
 
     updateRect();
@@ -36,18 +36,19 @@ export function MentionTextarea({
       window.removeEventListener("resize", updateRect);
       window.removeEventListener("scroll", updateRect, true);
     };
-  }, [showMentions, filteredUsers.length, ref]);
+  }, [showMentions, filteredUsers.length, inputRef]);
 
   return (
     <div className="relative w-full">
       <textarea
-        ref={ref}
+        ref={inputRef}
         value={value}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onFocus={onFocus}
         placeholder={placeholder}
         maxLength={maxLength}
+        autoFocus={autoFocus}
         className={className}
       />
       {showMentions && filteredUsers.length > 0 && (

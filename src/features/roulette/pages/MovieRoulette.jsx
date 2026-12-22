@@ -1,6 +1,8 @@
-import { ArrowRight, ChevronDown, Globe, Library, RefreshCw, Sparkles } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ArrowRight, Bookmark, ChevronDown, Globe, Library, RefreshCw, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useRouletteLogic } from "@features/roulette/hooks/useRouletteLogic";
+import { WATCHLIST_ID } from "@shared/hooks/useWatchlist";
 import GenreSelector from "@features/roulette/components/GenreSelector";
 import RouletteHeader from "@features/roulette/components/RouletteHeader";
 
@@ -102,6 +104,15 @@ function PreviewCard({ previewMedia, isSpinning, isWinner }) {
 
 export default function MovieRoulette() {
   const { state, actions } = useRouletteLogic();
+  const usingWatchlist = state.source === "user" && state.selectedListId === WATCHLIST_ID;
+  const mediaTypes = usingWatchlist
+    ? MEDIA_TYPES.filter((type) => ["all", "movie", "tv"].includes(type.id))
+    : MEDIA_TYPES;
+  const previewRef = useRef(null);
+
+  useEffect(() => {
+    if (state.loading) previewRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [state.loading]);
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#111216] pb-24 text-white animate-in fade-in duration-700">
@@ -109,7 +120,7 @@ export default function MovieRoulette() {
         <RouletteHeader isSpinning={state.loading} />
 
         <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_390px] xl:items-start xl:gap-8">
-          <main className="min-w-0">
+          <main ref={previewRef} className="min-w-0 scroll-mt-24">
             <PreviewCard
               previewMedia={state.previewMedia}
               isSpinning={state.loading}
@@ -149,6 +160,19 @@ export default function MovieRoulette() {
                 />
               </div>
 
+              <button
+                type="button"
+                onClick={actions.pickWatchlist}
+                aria-pressed={usingWatchlist}
+                className={`mt-3 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[11px] font-medium transition-colors ${
+                  usingWatchlist
+                    ? "border-violet-400/35 bg-violet-500/15 text-violet-100"
+                    : "border-white/[0.07] bg-white/[0.025] text-zinc-500 hover:border-white/15 hover:text-white"
+                }`}
+              >
+                <Bookmark size={13} /> Quero ver
+              </button>
+
               {state.source === "user" && (
                 <div className="mt-3">
                   <label className="mb-2 block text-[9px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
@@ -161,7 +185,8 @@ export default function MovieRoulette() {
                       className="w-full cursor-pointer appearance-none rounded-xl border border-white/[0.08] bg-black/20 px-3.5 py-3 pr-10 text-xs font-medium text-white outline-none transition-colors focus:border-violet-400/50"
                     >
                       <option value="all" className="bg-zinc-900">Todas as listas</option>
-                      {state.userLists.map((list) => (
+                      <option value={WATCHLIST_ID} className="bg-zinc-900">Quero ver</option>
+                      {state.userLists.filter((list) => list.id !== WATCHLIST_ID).map((list) => (
                         <option key={list.id} value={list.id} className="bg-zinc-900">{list.name}</option>
                       ))}
                     </select>
@@ -176,7 +201,7 @@ export default function MovieRoulette() {
                 Tipo de conteúdo
               </div>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo de conteúdo">
-                {MEDIA_TYPES.map((type) => (
+                {mediaTypes.map((type) => (
                   <button
                     key={type.id}
                     type="button"

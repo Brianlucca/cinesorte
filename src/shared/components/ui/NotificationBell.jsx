@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { Bell, Heart, UserPlus, TrendingUp, Layers, Info, CheckCheck, AtSign, MessageCircle, X } from "lucide-react";
 import { getNotifications, markNotificationRead } from "@shared/api/api";
+import { getEpisodicPath } from "@shared/lib/episodicMedia";
 
 const NOTIFICATION_CACHE_TTL = 30000;
 const notificationCache = {
@@ -180,20 +181,10 @@ export default function NotificationBell({ mobileHeaderScrolled = false, inline 
     } else if ((notif.type === "new_content" || notif.type === "mention") && notif.mediaId && notif.mediaType) {
       const cleanId = String(notif.mediaId).replace(/^(movie-|tv-)/, "");
 
-      if (notif.mediaType === "episode" || (cleanId.includes("-s") && cleanId.includes("-e"))) {
-        const match = cleanId.match(/^(\d+)-s(\d+)-e(\d+)$/);
-        if (match) {
-          const [, tvId, season, episode] = match;
-          navigate(`/app/tv/${tvId}/season/${season}/episode/${episode}`);
-        } else {
-          navigate(`/app/tv/${cleanId}`);
-        }
-      } else {
-        navigate(`/app/${notif.mediaType}/${cleanId}`);
-      }
+      navigate(getEpisodicPath(cleanId) || `/app/${notif.mediaType === "episode" ? "tv" : notif.mediaType}/${cleanId}`);
     } else if (notif.type === "level_up") {
       navigate("/app/profile");
-    } else if (notif.type === "list_share") {
+    } else if (notif.type === "list_share" || !notif.mediaId) {
       navigate("/app/feed");
     }
   };

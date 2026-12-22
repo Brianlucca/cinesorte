@@ -176,7 +176,7 @@ export const cancelMovieDetailsPrefetch = (type, id) => {
 export const prefetchMediaState = (type, id) => {
   if (!id || !["movie", "tv"].includes(type)) return Promise.resolve(null);
 
-  const tasks = [getMediaReviews(id).catch(() => null)];
+  const tasks = [getMediaReviews(id, { includeEpisodic: type === "tv" }).catch(() => null)];
   const scope = getInteractionScope();
 
   if (scope) {

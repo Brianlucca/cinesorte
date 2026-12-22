@@ -4,6 +4,7 @@ import PublicProfileHeader from '@features/profile/components/PublicProfileHeade
 import ProfileLiveCard from '@features/watch-party/components/ProfileLiveCard';
 import StatsOverview from '@features/profile/components/StatsOverview';
 import ReviewsList from '@features/profile/components/ReviewsList';
+import FavoriteFilms from '@features/profile/components/FavoriteFilms';
 import UserSearch from '@shared/components/UserSearch';
 import {
   Award,
@@ -144,6 +145,8 @@ export default function PublicProfile() {
         />
 
         <ProfileLiveCard username={profile.username || username} />
+
+        <FavoriteFilms favorites={profile.favorites} />
 
         <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-4">
           <section className={`group relative min-h-[160px] overflow-hidden rounded-xl border bg-[#181a20] p-4 md:p-5 ${levelStyle.border}`}>

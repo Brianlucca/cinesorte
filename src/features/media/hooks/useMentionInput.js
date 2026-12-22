@@ -1,11 +1,12 @@
 import { useState, useRef } from "react";
 
-export function useMentionInput({ value, onChange, followingList, onSubmit }) {
+export function useMentionInput({ value, onChange, followingList, onSubmit, inputRefExternal }) {
   const [showMentions, setShowMentions] = useState(false);
   const [mentionQuery, setMentionQuery] = useState("");
   const [mentionIndex, setMentionIndex] = useState(0);
   const [cursorPos, setCursorPos] = useState(0);
-  const inputRef = useRef(null);
+  const ownRef = useRef(null);
+  const inputRef = inputRefExternal || ownRef;
 
   const filteredUsers = followingList
     .filter((u) => u.username.toLowerCase().includes(mentionQuery.toLowerCase()))

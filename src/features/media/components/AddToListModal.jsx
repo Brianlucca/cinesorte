@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, Check, Clapperboard, Film, Loader2, Plus, Trash2 } from "lucide-react";
 import Modal from "@shared/components/ui/Modal";
+import { getMediaKey } from "@shared/lib/mediaKey";
 
 export default function AddToListModal({
   isOpen,
@@ -10,6 +11,7 @@ export default function AddToListModal({
   onRemove,
   onCreate,
   mediaId,
+  mediaType,
   addingToListId,
   mediaTitle,
 }) {
@@ -34,7 +36,7 @@ export default function AddToListModal({
   };
 
   const isMediaInList = (list) => {
-    return list.items?.some((item) => String(item.id) === String(mediaId));
+    return list.items?.some((item) => getMediaKey(item) === getMediaKey({ id: mediaId, media_type: mediaType }));
   };
 
   return (

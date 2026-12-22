@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Film, Heart, Star } from 'lucide-react';
+import { getEpisodicPath } from "@shared/lib/episodicMedia";
+import MediaKindLabel from "@shared/components/ui/MediaKindLabel";
 
 const LIKES_PER_PAGE = 4;
 
@@ -26,12 +28,6 @@ function formatActionDate(item) {
     month: 'short',
     year: 'numeric',
   });
-}
-
-function getMediaTypeLabel(type) {
-  if (type === 'tv') return 'Série';
-  if (type === 'person') return 'Artista';
-  return 'Filme';
 }
 
 function getMediaId(item) {
@@ -76,7 +72,7 @@ export default function ActivityFeed({ interactions }) {
           return (
             <Link
               key={`${mediaId}-${currentPage}-${idx}`}
-              to={`/app/${mediaType}/${mediaId}`}
+              to={getEpisodicPath(mediaId) || `/app/${mediaType}/${mediaId}`}
               className="group relative min-h-[210px] overflow-hidden rounded-xl border border-white/[0.06] bg-[#111216] transition-colors hover:border-violet-300/25"
             >
               {backdrop ? (
@@ -101,7 +97,7 @@ export default function ActivityFeed({ interactions }) {
                       Curtido
                     </span>
                     <span className="rounded-lg border border-white/[0.06] bg-black/35 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-zinc-200 backdrop-blur-xl">
-                      {getMediaTypeLabel(mediaType)}
+                      <MediaKindLabel mediaId={mediaId} mediaType={mediaType} title={item.mediaTitle} />
                     </span>
                   </div>
 

@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
+import MediaKindLabel from "@shared/components/ui/MediaKindLabel";
 import { Link } from 'react-router-dom';
-import { Calendar, ChevronLeft, ChevronRight, Film, Star } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Film, RotateCcw, Star, Trash2 } from 'lucide-react';
+import ConfirmDialog from '@shared/components/ui/ConfirmDialog';
+import RewatchModal from '@features/profile/components/diary/RewatchModal';
 import {
   getDiaryMediaTitle,
-  getDiaryMediaTypeLabel,
   getDiaryPosterPath,
   tmdbImage,
 } from '@features/profile/components/diary/diaryUtils';
-import {
-  cancelMovieDetailsPrefetch,
-  prefetchMovieDetails,
-  scheduleMovieDetailsPrefetch,
-} from '@shared/lib/mediaDetailsPrefetch';
+import { mediaPrefetchHandlers } from '@shared/lib/mediaDetailsPrefetch';
+import { getEpisodicPath } from "@shared/lib/episodicMedia";
 
 const DIARY_PER_PAGE = 12;
 
@@ -30,20 +29,27 @@ function getItemDate(item) {
 
 function mediaLink(item) {
   const mediaId = String(item.mediaId || item.id || '').replace(/^(movie-|tv-)/, '');
-  return `/app/${item.mediaType || 'movie'}/${mediaId}`;
+  return getEpisodicPath(mediaId) || `/app/${item.mediaType || 'movie'}/${mediaId}`;
 }
 
 function capitalize(value) {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
 }
 
-export default function Diary({ items }) {
+export default function Diary({ items, onAddRewatch, onRemoveRewatch }) {
   const [page, setPage] = useState(0);
+  const [rewatching, setRewatching] = useState(null);
+  const [removing, setRemoving] = useState(null);
+
+  const submitRewatch = async (data) => {
+    if (await onAddRewatch(rewatching.interactionId, data)) setRewatching(null);
+  };
   const normalizedItems = useMemo(() => {
     return [...(Array.isArray(items) ? items : [])].map((item) => {
       const itemDate = getItemDate(item);
       return {
         ...item,
+        interactionId: item.mediaId,
         mediaId: String(item.mediaId || item.id || '').replace(/^(movie-|tv-)/, ''),
         mediaType: item.mediaType || item.media_type || 'movie',
         posterPath: getDiaryPosterPath(item),
@@ -101,15 +107,13 @@ export default function Diary({ items }) {
             <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-11 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
               {group.items.map((item, index) => {
                 const rating = Number(item.rating || item.vote_average || 0);
+                const ActionIcon = item.rewatchId ? Trash2 : RotateCcw;
                 return (
+                  <div key={`${item.mediaType}-${item.mediaId}-${item.rewatchId || index}`} className="min-w-0">
                   <Link
-                    key={`${item.mediaType}-${item.mediaId}-${index}`}
                     to={mediaLink(item)}
-                    onMouseEnter={() => scheduleMovieDetailsPrefetch(item.mediaType, item.mediaId)}
-                    onMouseLeave={() => cancelMovieDetailsPrefetch(item.mediaType, item.mediaId)}
-                    onFocus={() => prefetchMovieDetails(item.mediaType, item.mediaId)}
-                    onPointerDown={() => prefetchMovieDetails(item.mediaType, item.mediaId)}
-                    className="group/card block min-w-0 rounded-xl pb-8 transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                    {...mediaPrefetchHandlers(item.mediaType, item.mediaId)}
+                    className="group/card block min-w-0 rounded-xl transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                   >
                     <article className="relative overflow-hidden rounded-xl bg-white/[0.025]" style={{ aspectRatio: '2 / 3' }}>
                       {item.posterPath ? <img src={tmdbImage(item.posterPath, 'w342')} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="grid h-full place-items-center text-zinc-700"><Film size={24} /></span>}
@@ -119,13 +123,23 @@ export default function Diary({ items }) {
                         <span className="mt-0.5 block text-[8px] font-semibold uppercase tracking-[0.1em] text-zinc-400">{item.weekday}</span>
                       </span>
                       {rating > 0 && <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold text-yellow-300 backdrop-blur-md"><Star size={9} className="fill-current" /> {rating.toFixed(1)}</span>}
-                      <span className="absolute bottom-2.5 left-2.5 rounded-lg bg-black/55 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.1em] text-zinc-300 backdrop-blur-md">Assistido</span>
+                      <span className="absolute bottom-2.5 left-2.5 rounded-lg bg-black/55 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.1em] text-zinc-300 backdrop-blur-md">{item.rewatchId ? 'Reassistido' : 'Assistido'}</span>
                     </article>
                     <div className="px-0.5 pt-4">
                       <h5 className="truncate text-sm font-semibold text-zinc-100">{getDiaryMediaTitle(item)}</h5>
-                      <span className="mt-0.5 block text-[11px] text-zinc-600">{getDiaryMediaTypeLabel(item)}</span>
+                      <span className="mt-0.5 block truncate text-[11px] text-zinc-600"><MediaKindLabel mediaId={item.mediaId} mediaType={item.mediaType} title={getDiaryMediaTitle(item)} /></span>
                     </div>
                   </Link>
+                  {item.interactionId && (
+                    <button
+                      type="button"
+                      onClick={() => (item.rewatchId ? setRemoving(item) : setRewatching(item))}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.018] px-2.5 py-1.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+                    >
+                      <ActionIcon size={12} /> {item.rewatchId ? 'Remover' : 'Reassisti'}
+                    </button>
+                  )}
+                  </div>
                 );
               })}
             </div>
@@ -140,6 +154,21 @@ export default function Diary({ items }) {
           <button type="button" onClick={() => setPage((value) => Math.min(totalPages - 1, value + 1))} disabled={currentPage >= totalPages - 1} className="grid h-9 w-9 place-items-center rounded-xl border border-white/[0.06] bg-white/[0.018] text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:pointer-events-none disabled:opacity-30" aria-label="Próxima página do diário"><ChevronRight size={17} /></button>
         </div>
       </div>
+
+      <RewatchModal
+        item={rewatching}
+        title={rewatching && getDiaryMediaTitle(rewatching)}
+        onClose={() => setRewatching(null)}
+        onSubmit={submitRewatch}
+      />
+      <ConfirmDialog
+        isOpen={Boolean(removing)}
+        title="Remover reexibição"
+        description="Esse registro sai do seu diário."
+        confirmLabel="Remover"
+        onConfirm={() => onRemoveRewatch(removing.interactionId, removing.rewatchId)}
+        onClose={() => setRemoving(null)}
+      />
     </div>
   );
 }

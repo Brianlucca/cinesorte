@@ -5,12 +5,17 @@ export function MentionDropdown({ filteredUsers, mentionIndex, onSelect, anchorR
 
   const width = Math.min(Math.max(anchorRect.width, 280), 360);
   const left = Math.max(16, Math.min(anchorRect.left, window.innerWidth - width - 16));
-  const top = Math.min(anchorRect.bottom + 10, window.innerHeight - 220);
+  const spaceBelow = window.innerHeight - anchorRect.bottom - 18;
+  const spaceAbove = anchorRect.top - 18;
+  const openAbove = spaceBelow < 45 + filteredUsers.length * 54 && spaceAbove > spaceBelow;
+  const placement = openAbove
+    ? { bottom: window.innerHeight - anchorRect.top + 10, maxHeight: spaceAbove }
+    : { top: anchorRect.bottom + 10, maxHeight: spaceBelow };
 
   return createPortal(
     <div
-      className="fixed z-[10050] bg-zinc-950/98 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden py-2"
-      style={{ top, left, width }}
+      className="fixed z-[10050] bg-zinc-950/98 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-y-auto py-2"
+      style={{ ...placement, left, width }}
     >
       <div className="px-3 pb-2 mb-1 border-b border-white/5 text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
         Mencionar usuário

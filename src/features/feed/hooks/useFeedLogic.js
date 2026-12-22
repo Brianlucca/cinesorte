@@ -15,10 +15,16 @@ import {
   getUserStats,
   getSharedListsFeed,
   toggleLikeReview,
-  getComments
+  getComments,
+  postComment,
+  postFreePost,
+  updateReview
 } from '@shared/api/api';
 import { useAuth } from '@shared/context/useAuth';
 import { useToast } from '@shared/context/useToast';
+import { useFreePostDraft } from './useFreePostDraft';
+
+const WITH_POSTS = { includePosts: true };
 
 export function useFeedLogic() {
   const { user } = useAuth();
@@ -51,7 +57,8 @@ export function useFeedLogic() {
   const [searchResults, setSearchResults] = useState([]);
   const [selectedMedia, setSelectedMedia] = useState(null);
   const [postText, setPostText] = useState('');
-  const [rating, setRating] = useState(5);
+  const [freeText, setFreeText] = useFreePostDraft(user?.uid);
+  const [rating, setRating] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [userSearchQuery, setUserSearchQuery] = useState('');
@@ -112,7 +119,7 @@ export function useFeedLogic() {
 
       if (requestedFeedType === 'following') {
         const cursor = isRefresh || currentPage === 1 ? null : feedCursorRef.current.following;
-        const response = await getFollowingFeed(cursor);
+        const response = await getFollowingFeed(cursor, WITH_POSTS);
         data = response?.items || [];
         currentHasMore = response?.hasMore || false;
         if (requestId === feedRequestIdRef.current) {
@@ -130,7 +137,7 @@ export function useFeedLogic() {
 
       } else if (requestedFeedType === 'mine' && localUser?.username) {
         const cursor = isRefresh || currentPage === 1 ? null : mineCursorRef.current;
-        const response = await getUserReviewsOnly(localUser.username, cursor);
+        const response = await getUserReviewsOnly(localUser.username, cursor, WITH_POSTS);
         const rawItems = response?.items || [];
         currentMineHasMore = response?.hasMore || false;
         if (requestId === feedRequestIdRef.current) {
@@ -190,7 +197,7 @@ export function useFeedLogic() {
       let newData = [];
 
       if (feedType === 'following') {
-        newData = (await getFollowingFeed())?.items || [];
+        newData = (await getFollowingFeed(null, WITH_POSTS))?.items || [];
       } else if (feedType === 'collections') {
         newData = (await getSharedListsFeed())?.items || [];
       }
@@ -379,7 +386,7 @@ export function useFeedLogic() {
     setSearchResults([]);
     setSelectedMedia(null);
     setPostText('');
-    setRating(5);
+    setRating(null);
   };
 
   const handleSelectMedia = (item) => { setSelectedMedia(item); setPostStep(2); };
@@ -390,20 +397,43 @@ export function useFeedLogic() {
 
     setIsSubmitting(true);
     try {
-      await postReview({
+      const created = await postReview({
         mediaId: selectedMedia.id.toString(),
         mediaType: selectedMedia.media_type || 'movie',
         mediaTitle: selectedMedia.title || selectedMedia.name || "Sem Título",
         posterPath: selectedMedia.poster_path || selectedMedia.profile_path || "",
         backdropPath: selectedMedia.backdrop_path || selectedMedia.profile_path || "",
-        rating: Number(rating),
+        rating: rating === null ? null : Number(rating),
         text: postText
       });
-      toast.success('Publicado', 'Sua avaliação foi postada!');
+      toast.success('Publicado', created?.updated ? 'Review atualizada' : 'Sua avaliação foi postada!');
       handleClosePostModal();
-      handleSetFeedType('mine');
+      showMyPosts();
     } catch {
       toast.error('Erro', 'Falha ao publicar avaliação. Verifique os dados.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const showMyPosts = () => {
+    if (feedType !== 'mine') return handleSetFeedType('mine');
+    mineCursorRef.current = null;
+    return loadFeed(1, true);
+  };
+
+  const handleFreePostSubmit = async () => {
+    if (!freeText.trim()) return toast.error('Atenção', 'Escreva algo antes de publicar.');
+
+    setIsSubmitting(true);
+    try {
+      await postFreePost(freeText.trim());
+      setFreeText('');
+      toast.success('Publicado', 'Sua publicação está no feed!');
+      handleClosePostModal();
+      showMyPosts();
+    } catch (error) {
+      toast.error('Erro', error?.message || 'Falha ao publicar.');
     } finally {
       setIsSubmitting(false);
     }
@@ -447,6 +477,19 @@ export function useFeedLogic() {
     }
   };
 
+  const handleEdit = async (item, text) => {
+    try {
+      // Só o texto: o back mantém a nota atual.
+      await updateReview(item.id, { text });
+      setReviews(prev => prev.map(r => r.id === item.id ? { ...r, text, isEdited: true } : r));
+      toast.success('Editado', 'Sua publicação foi atualizada.');
+      return true;
+    } catch (error) {
+      toast.error('Erro', error?.message || 'Não foi possível salvar a edição.');
+      return false;
+    }
+  };
+
   const handleLike = async (reviewId) => {
     likeClickCounts.current[reviewId] = (likeClickCounts.current[reviewId] || 0) + 1;
     setReviews(prev => prev.map(r => {
@@ -484,20 +527,33 @@ export function useFeedLogic() {
     }
   };
 
+  const handleComment = async (reviewId, text) => {
+    try {
+      await postComment({ reviewId, text });
+    } catch (error) {
+      toast.error('Erro', error?.message || 'Falha ao comentar.');
+      return false;
+    }
+
+    setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, commentsCount: (Number(r.commentsCount) || 0) + 1 } : r));
+    await handleLoadComments(reviewId);
+    return true;
+  };
+
   return {
     user: localUser,
     state: {
       reviews, loading, loadingMore, hasMore, hasNewPosts, feedType, suggestions, recommendations, trailers,
       isPostModalOpen, deleteModal,
-      postForm: { step: postStep, query: searchQuery, results: searchResults, media: selectedMedia, text: postText, rating, isSubmitting },
+      postForm: { step: postStep, query: searchQuery, results: searchResults, media: selectedMedia, text: postText, freeText, rating, isSubmitting },
       userSearch: { query: userSearchQuery, results: userSearchResults }
     },
     actions: {
-      setFeedType: handleSetFeedType, loadMore, loadNewPosts, setSearchQuery, setPostText, setRating,
-      handleOpenPostModal, handleClosePostModal, handleSelectMedia, handlePostSubmit, setPostStep,
+      setFeedType: handleSetFeedType, loadMore, loadNewPosts, setSearchQuery, setPostText, setFreeText, setRating,
+      handleOpenPostModal, handleClosePostModal, handleSelectMedia, handlePostSubmit, handleFreePostSubmit, setPostStep,
       handleFollowUser, promptDelete, confirmDelete,
       closeDeleteModal: () => setDeleteModal({ isOpen: false, reviewId: null, type: null }),
-      setUserSearchQuery, handleLike, handleLoadComments
+      setUserSearchQuery, handleEdit, handleLike, handleLoadComments, handleComment
     }
   };
 }

@@ -6,12 +6,15 @@ import {
   ChevronLeft,
   Film,
   Loader2,
+  PenLine,
   Search,
   Sparkles,
   Star,
   X,
 } from "lucide-react";
+import RatingStars from "@features/media/components/reviews/RatingStars";
 import RichTextToolbar from "@features/media/components/reviews/RichTextToolbar";
+import FreePostStep from "@features/feed/components/FreePostStep";
 
 const PRIVILEGED_LEVELS = new Set([
   "mestre da critica",
@@ -50,6 +53,8 @@ export default function CreatePostModal({ isOpen, onClose, form, actions, user }
 
   if (!isOpen) return null;
 
+  const isFreePost = form.step === 3;
+
   const updateText = (value) => actions.setPostText(value.slice(0, 500));
   const mediaTitle = form.media?.title || form.media?.name;
   const releaseYear = (form.media?.release_date || form.media?.first_air_date || "").split("-")[0];
@@ -67,15 +72,21 @@ export default function CreatePostModal({ isOpen, onClose, form, actions, user }
         <header className="relative z-30 flex shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#141519]/95 px-4 py-3.5 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <div className="grid h-9 w-9 place-items-center rounded-full bg-violet-400/10 text-violet-300">
-              <Film size={17} />
+              {form.step === 2 ? <Film size={17} /> : <PenLine size={17} />}
             </div>
             <div>
-              <h2 className="text-sm font-semibold tracking-tight text-white sm:text-base">Nova avaliação</h2>
-              <div className="mt-0.5 flex items-center gap-2 text-[10px] font-medium">
-                <span className={form.step === 1 ? "text-violet-300" : "text-emerald-400"}>{form.step === 1 ? "1. Escolha a obra" : <><Check size={10} className="mr-1 inline" /> Obra escolhida</>}</span>
-                <span className="text-zinc-700">•</span>
-                <span className={form.step === 2 ? "text-violet-300" : "text-zinc-500"}>2. Escreva sua review</span>
-              </div>
+              <h2 className="text-sm font-semibold tracking-tight text-white sm:text-base">{form.step === 2 ? "Nova avaliação" : "Nova publicação"}</h2>
+              {form.step === 2 ? (
+                <div className="mt-0.5 flex items-center gap-2 text-[10px] font-medium">
+                  <span className="text-emerald-400"><Check size={10} className="mr-1 inline" /> Obra escolhida</span>
+                  <span className="text-zinc-700">•</span>
+                  <span className="text-violet-300">Escreva sua review</span>
+                </div>
+              ) : (
+                <span className="mt-0.5 block text-[11px] font-medium text-zinc-400">
+                  {isFreePost ? "Post livre, sem título e sem nota" : "Avalie um filme ou série, ou escreva um post"}
+                </span>
+              )}
             </div>
           </div>
           <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
@@ -86,7 +97,7 @@ export default function CreatePostModal({ isOpen, onClose, form, actions, user }
         {form.step === 1 && (
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="shrink-0 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">Comece pelo título</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">Avaliar um filme ou série</span>
               <h3 className="mt-1.5 text-xl font-semibold tracking-[-0.025em] text-white sm:text-2xl">O que passou pela sua tela?</h3>
               <p className="mt-1 text-sm text-zinc-500">Busque um filme ou uma série para compartilhar sua experiência.</p>
 
@@ -106,6 +117,19 @@ export default function CreatePostModal({ isOpen, onClose, form, actions, user }
                   </button>
                 )}
               </div>
+
+              <button
+                type="button"
+                onClick={() => actions.setPostStep(3)}
+                className="mt-3 flex w-full items-center gap-3 rounded-xl bg-violet-600 px-4 py-3 text-left transition-colors hover:bg-violet-500"
+              >
+                <PenLine size={17} className="shrink-0 text-white" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-white">Escrever um post</span>
+                  <span className="block text-xs text-violet-100">Um pensamento, um link ou uma novidade, sem título nem nota.</span>
+                </span>
+                <ArrowRight size={16} className="shrink-0 text-white" />
+              </button>
             </div>
 
             <div className="content-scrollbar min-h-[210px] flex-1 overflow-y-auto border-t border-white/[0.06] px-4 py-4 sm:px-6">
@@ -158,6 +182,10 @@ export default function CreatePostModal({ isOpen, onClose, form, actions, user }
               )}
             </div>
           </div>
+        )}
+
+        {isFreePost && (
+          <FreePostStep form={form} actions={actions} onClose={onClose} canUseRichFormatting={canUseRichFormatting} />
         )}
 
         {form.step === 2 && (
@@ -227,15 +255,12 @@ export default function CreatePostModal({ isOpen, onClose, form, actions, user }
               <aside className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4 lg:self-start">
                 <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Sua nota</span>
                 <div className="mt-2 flex items-end gap-1">
-                  <strong className="text-3xl font-semibold tracking-[-0.04em] text-white">{form.rating}</strong>
+                  <strong className="text-3xl font-semibold tracking-[-0.04em] text-white">{form.rating?.toLocaleString("pt-BR") ?? "–"}</strong>
                   <span className="mb-1 text-xs font-medium text-zinc-600">/ 5</span>
                 </div>
-                <div className="mt-4 flex gap-1.5 lg:flex-wrap">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button key={star} type="button" onClick={() => actions.setRating(star)} className="transition-transform hover:scale-110 active:scale-90" aria-label={`${star} estrelas`}>
-                      <Star size={23} className={star <= form.rating ? "fill-yellow-300 text-yellow-300" : "fill-white/[0.035] text-zinc-700"} />
-                    </button>
-                  ))}
+                <div className="mt-4">
+                  <RatingStars value={form.rating} onChange={actions.setRating} size={28} />
+                  <p className="mt-2 text-[10px] text-zinc-600">Toque para meia estrela; de novo para inteira.</p>
                 </div>
                 <p className="mt-4 border-t border-white/[0.06] pt-3 text-[10px] leading-5 text-zinc-600">Sua nota e seu texto aparecerão juntos no Feed Social.</p>
               </aside>

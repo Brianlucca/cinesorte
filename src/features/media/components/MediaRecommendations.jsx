@@ -6,6 +6,7 @@ import {
   prefetchMovieDetails,
   scheduleMovieDetailsPrefetch,
 } from "@shared/lib/mediaDetailsPrefetch";
+import WatchlistButton from "@shared/components/ui/WatchlistButton";
 
 const getMediaType = (item) =>
   item.media_type || (item.first_air_date ? "tv" : "movie");
@@ -73,14 +74,17 @@ export default function MediaRecommendations({ items }) {
             const imagePath = item.backdrop_path || item.poster_path;
 
             return (
-              <Link
+              <div
                 key={`${mediaType}-${item.id}`}
+                className="relative w-[76vw] max-w-[300px] shrink-0 snap-start sm:w-[320px] sm:max-w-none md:w-[350px]"
+              >
+              <Link
                 to={`/app/${mediaType}/${item.id}`}
                 onMouseEnter={() => scheduleMovieDetailsPrefetch(mediaType, item.id)}
                 onMouseLeave={() => cancelMovieDetailsPrefetch(mediaType, item.id)}
                 onFocus={() => prefetchMovieDetails(mediaType, item.id)}
                 onPointerDown={() => prefetchMovieDetails(mediaType, item.id)}
-                className="group w-[76vw] max-w-[300px] shrink-0 snap-start sm:w-[320px] sm:max-w-none md:w-[350px]"
+                className="group block"
               >
                 <article className="relative aspect-video overflow-hidden rounded-xl bg-zinc-900 transition-opacity duration-300 group-hover:opacity-90">
                   <img
@@ -111,6 +115,8 @@ export default function MediaRecommendations({ items }) {
                   </span>
                 </article>
               </Link>
+              <WatchlistButton media={item} mediaType={mediaType} className="absolute right-3 top-11 z-10" />
+              </div>
             );
           })}
         </div>

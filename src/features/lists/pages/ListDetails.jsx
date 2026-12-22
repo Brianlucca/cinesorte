@@ -18,9 +18,11 @@ import {
   moveMediaBetweenLists,
 } from "@shared/api/api";
 import { useToast } from "@shared/context/useToast";
+import { refreshWatchlist, WATCHLIST_ID } from "@shared/hooks/useWatchlist";
 import { useAuth } from "@shared/context/useAuth";
 import MediaCard from "@shared/components/ui/MediaCard";
 import MoveMediaModal from "@features/lists/components/MoveMediaModal";
+import { getMediaKey } from "@shared/lib/mediaKey";
 
 const getTitle = (item) => item.title || item.name || "Sem título";
 const getType = (item) => item.media_type || (item.first_air_date ? "tv" : "movie");
@@ -46,7 +48,11 @@ export default function ListDetails() {
     async function load() {
       if (!username || !listId) return;
       try {
-        const data = await getListDetails(username, listId);
+        const isOwnWatchlist = listId === WATCHLIST_ID && user?.username === username;
+        const data = isOwnWatchlist
+          ? (await getUserLists("me")).find((ownedList) => ownedList.id === WATCHLIST_ID)
+          : await getListDetails(username, listId);
+        if (!data) throw new Error("Lista não encontrada.");
         setList(data);
       } catch {
         toastRef.current.error("Erro", "Não foi possível carregar a lista.");
@@ -56,7 +62,7 @@ export default function ListDetails() {
       }
     }
     load();
-  }, [username, listId, navigate]);
+  }, [username, listId, navigate, user?.username]);
 
   useEffect(() => {
     if (!user?.username || user.username !== username) {
@@ -106,22 +112,24 @@ export default function ListDetails() {
         sourceListId: list.id,
         targetListId,
         mediaId: moveItem.id,
+        mediaType: moveItem.media_type || "movie",
       });
+      refreshWatchlist();
 
       setList((current) => ({
         ...current,
-        items: (current.items || []).filter((item) => String(item.id) !== String(moveItem.id)),
+        items: (current.items || []).filter((item) => getMediaKey(item) !== getMediaKey(moveItem)),
       }));
       setOwnedLists((current) => current.map((ownedList) => {
         if (ownedList.id === list.id) {
           return {
             ...ownedList,
-            items: (ownedList.items || []).filter((item) => String(item.id) !== String(moveItem.id)),
+            items: (ownedList.items || []).filter((item) => getMediaKey(item) !== getMediaKey(moveItem)),
           };
         }
         if (ownedList.id === targetListId) {
           const alreadyContains = (ownedList.items || []).some(
-            (item) => String(item.id) === String(moveItem.id),
+            (item) => getMediaKey(item) === getMediaKey(moveItem),
           );
           return alreadyContains
             ? ownedList
