@@ -9,6 +9,7 @@ import {
   getUserStats,
 } from "@shared/api/api";
 import { useAuth } from "@shared/context/useAuth";
+import { latestRatedReviews } from "@features/media/utils/reviewList";
 
 const DETAILS_LIMIT = 24;
 const RECAP_CACHE_VERSION = 2;
@@ -349,7 +350,7 @@ export function useRecapLogic(year = new Date().getFullYear()) {
       ? { id: topGenreEntry[0], count: topGenreEntry[1], name: state.genres.find((genre) => String(genre.id) === topGenreEntry[0])?.name || "Novas histórias" }
       : { id: null, count: 0, name: "Novas histórias" };
 
-    const ratedReviews = state.reviews.filter((review) => Number.isFinite(Number(review.rating)));
+    const ratedReviews = latestRatedReviews(state.reviews).filter((review) => Number.isFinite(Number(review.rating)));
     const averageRating = ratedReviews.length
       ? ratedReviews.reduce((sum, review) => sum + Number(review.rating), 0) / ratedReviews.length
       : 0;
