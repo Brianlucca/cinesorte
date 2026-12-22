@@ -15,10 +15,15 @@ import {
   getUserStats,
   getSharedListsFeed,
   toggleLikeReview,
-  getComments
+  getComments,
+  postComment,
+  postFreePost
 } from '@shared/api/api';
 import { useAuth } from '@shared/context/useAuth';
 import { useToast } from '@shared/context/useToast';
+import { useFreePostDraft } from './useFreePostDraft';
+
+const WITH_POSTS = { includePosts: true };
 
 export function useFeedLogic() {
   const { user } = useAuth();
@@ -51,6 +56,7 @@ export function useFeedLogic() {
   const [searchResults, setSearchResults] = useState([]);
   const [selectedMedia, setSelectedMedia] = useState(null);
   const [postText, setPostText] = useState('');
+  const [freeText, setFreeText] = useFreePostDraft(user?.uid);
   const [rating, setRating] = useState(5);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -112,7 +118,7 @@ export function useFeedLogic() {
 
       if (requestedFeedType === 'following') {
         const cursor = isRefresh || currentPage === 1 ? null : feedCursorRef.current.following;
-        const response = await getFollowingFeed(cursor);
+        const response = await getFollowingFeed(cursor, WITH_POSTS);
         data = response?.items || [];
         currentHasMore = response?.hasMore || false;
         if (requestId === feedRequestIdRef.current) {
@@ -130,7 +136,7 @@ export function useFeedLogic() {
 
       } else if (requestedFeedType === 'mine' && localUser?.username) {
         const cursor = isRefresh || currentPage === 1 ? null : mineCursorRef.current;
-        const response = await getUserReviewsOnly(localUser.username, cursor);
+        const response = await getUserReviewsOnly(localUser.username, cursor, WITH_POSTS);
         const rawItems = response?.items || [];
         currentMineHasMore = response?.hasMore || false;
         if (requestId === feedRequestIdRef.current) {
@@ -190,7 +196,7 @@ export function useFeedLogic() {
       let newData = [];
 
       if (feedType === 'following') {
-        newData = (await getFollowingFeed())?.items || [];
+        newData = (await getFollowingFeed(null, WITH_POSTS))?.items || [];
       } else if (feedType === 'collections') {
         newData = (await getSharedListsFeed())?.items || [];
       }
@@ -401,9 +407,32 @@ export function useFeedLogic() {
       });
       toast.success('Publicado', 'Sua avaliação foi postada!');
       handleClosePostModal();
-      handleSetFeedType('mine');
+      showMyPosts();
     } catch {
       toast.error('Erro', 'Falha ao publicar avaliação. Verifique os dados.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const showMyPosts = () => {
+    if (feedType !== 'mine') return handleSetFeedType('mine');
+    mineCursorRef.current = null;
+    return loadFeed(1, true);
+  };
+
+  const handleFreePostSubmit = async () => {
+    if (!freeText.trim()) return toast.error('Atenção', 'Escreva algo antes de publicar.');
+
+    setIsSubmitting(true);
+    try {
+      await postFreePost(freeText.trim());
+      setFreeText('');
+      toast.success('Publicado', 'Sua publicação está no feed!');
+      handleClosePostModal();
+      showMyPosts();
+    } catch (error) {
+      toast.error('Erro', error?.message || 'Falha ao publicar.');
     } finally {
       setIsSubmitting(false);
     }
@@ -484,20 +513,33 @@ export function useFeedLogic() {
     }
   };
 
+  const handleComment = async (reviewId, text) => {
+    try {
+      await postComment({ reviewId, text });
+    } catch (error) {
+      toast.error('Erro', error?.message || 'Falha ao comentar.');
+      return false;
+    }
+
+    setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, commentsCount: (Number(r.commentsCount) || 0) + 1 } : r));
+    await handleLoadComments(reviewId);
+    return true;
+  };
+
   return {
     user: localUser,
     state: {
       reviews, loading, loadingMore, hasMore, hasNewPosts, feedType, suggestions, recommendations, trailers,
       isPostModalOpen, deleteModal,
-      postForm: { step: postStep, query: searchQuery, results: searchResults, media: selectedMedia, text: postText, rating, isSubmitting },
+      postForm: { step: postStep, query: searchQuery, results: searchResults, media: selectedMedia, text: postText, freeText, rating, isSubmitting },
       userSearch: { query: userSearchQuery, results: userSearchResults }
     },
     actions: {
-      setFeedType: handleSetFeedType, loadMore, loadNewPosts, setSearchQuery, setPostText, setRating,
-      handleOpenPostModal, handleClosePostModal, handleSelectMedia, handlePostSubmit, setPostStep,
+      setFeedType: handleSetFeedType, loadMore, loadNewPosts, setSearchQuery, setPostText, setFreeText, setRating,
+      handleOpenPostModal, handleClosePostModal, handleSelectMedia, handlePostSubmit, handleFreePostSubmit, setPostStep,
       handleFollowUser, promptDelete, confirmDelete,
       closeDeleteModal: () => setDeleteModal({ isOpen: false, reviewId: null, type: null }),
-      setUserSearchQuery, handleLike, handleLoadComments
+      setUserSearchQuery, handleLike, handleLoadComments, handleComment
     }
   };
 }
