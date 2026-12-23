@@ -221,7 +221,7 @@ export default function InTheaters({ items = [] }) {
 
       {locationError && <p className="px-5 pt-2 text-xs text-rose-300 sm:px-6 md:px-10 xl:px-14 2xl:px-16">{locationError}</p>}
 
-        <div ref={railRef} onPointerEnter={(event) => warmRail(event.currentTarget)} className="flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 pt-4 scroll-smooth scrollbar-hide md:snap-none md:scroll-px-10 md:px-10 xl:scroll-px-14 xl:px-14 2xl:scroll-px-16 2xl:px-16" style={{ scrollbarWidth: "none" }}>
+        <div ref={railRef} onPointerEnter={(event) => warmRail(event.currentTarget)} className="flex snap-x snap-proximity scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 pt-4 scroll-smooth scrollbar-hide md:snap-none md:scroll-px-10 md:px-10 xl:scroll-px-14 xl:px-14 2xl:scroll-px-16 2xl:px-16" style={{ scrollbarWidth: "none" }}>
           {visibleItems.map((item) => {
             const title = item.title || item.name;
             const imagePath = item.backdrop_path || item.poster_path;
