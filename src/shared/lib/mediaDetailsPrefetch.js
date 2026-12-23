@@ -11,7 +11,7 @@ let mediaDetailsPagePromise;
 
 const SCROLL_IDLE_MS = 220;
 const POINTER_FRESH_MS = 600;
-const RAIL_WARM_AHEAD = 6;
+const RAIL_WARM_AHEAD = 10;
 const RAIL_WARM_BEHIND = 3;
 const RAIL_EDGE_PX = 220;
 
@@ -57,19 +57,8 @@ const warmRailSide = (rail, railRect, direction, limit) => {
     if (!upcoming) continue;
 
     warmed += 1;
-
-    if (image.complete && image.naturalWidth > 0) {
-      decodeImage(image);
-      continue;
-    }
-
-    const url = image.currentSrc || image.src;
-    if (!url) continue;
-
-    const preload = new Image();
-    preload.decoding = "async";
-    preload.src = url;
-    decodeImage(preload);
+    image.loading = "eager";
+    decodeImage(image);
   }
 };
 
@@ -110,7 +99,10 @@ const markScrolling = (event) => {
     scrollBurst += 1;
 
     if (activeRail) {
-      railPositions.set(activeRail.element, activeRail.element.scrollLeft);
+      const { element, position: start } = activeRail;
+      const end = element.scrollLeft;
+      warmRail(element, end >= start ? 1 : -1);
+      railPositions.set(element, end);
       activeRail = null;
     }
   }, SCROLL_IDLE_MS);

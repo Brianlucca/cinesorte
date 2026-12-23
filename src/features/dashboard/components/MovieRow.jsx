@@ -147,7 +147,7 @@ function MovieRow({ title, items, variant = "poster", withBackdrop = false }) {
       <div
         ref={rowRef}
         onPointerEnter={(event) => warmRail(event.currentTarget)}
-        className={`relative z-10 flex ${layout.rail} w-full snap-x snap-mandatory scroll-px-6 overflow-x-auto px-6 pb-2 pt-4 scroll-smooth scrollbar-hide md:snap-none md:scroll-px-10 md:px-10 md:pt-5 xl:scroll-px-14 xl:px-14 2xl:scroll-px-16 2xl:px-16`}
+        className={`relative z-10 flex ${layout.rail} w-full snap-x snap-proximity scroll-px-6 overflow-x-auto px-6 pb-2 pt-4 scroll-smooth scrollbar-hide md:snap-none md:scroll-px-10 md:px-10 md:pt-5 xl:scroll-px-14 xl:px-14 2xl:scroll-px-16 2xl:px-16`}
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {visibleItems.map((item, index) => {
