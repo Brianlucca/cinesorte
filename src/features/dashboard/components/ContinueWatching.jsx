@@ -231,7 +231,7 @@ export default function ContinueWatching() {
       <div
         ref={rowRef}
         onPointerEnter={(event) => warmRail(event.currentTarget)}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 scrollbar-hide md:snap-none"
+        className="flex snap-x snap-proximity gap-4 overflow-x-auto scroll-smooth pb-3 scrollbar-hide md:snap-none"
       >
           {continueItems.slice(0, 10).map((item) => {
             const percent = realProgress(item);
