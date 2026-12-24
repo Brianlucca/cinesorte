@@ -1,5 +1,5 @@
 const ALLOWED_TYPES = new Set(["movie", "tv", "person", "episode", "season"]);
-const PRODUCTION_HOST = process.env.PRODUCTION_HOST || "cinesorte.vercel.app";
+const PRODUCTION_HOST = process.env.PRODUCTION_HOST || "cinesorte.com";
 const BACKEND_URL = process.env.VITE_API_BASE_URL;
 
 function escapeHtml(str) {
