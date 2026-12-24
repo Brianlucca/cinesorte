@@ -7,7 +7,7 @@
 
   CineSorte is a social entertainment platform where people discover movies and TV shows, organize what they watch, share opinions, connect with other viewers, and enjoy synchronized watch parties.
 
-  [Live application](https://cinesorte.vercel.app/) · [Portfolio](https://brianlucca.vercel.app/)
+  [Live application](https://cinesorte.com/) · [Portfolio](https://brianlucca.vercel.app/)
 </div>
 
 ## The experience
