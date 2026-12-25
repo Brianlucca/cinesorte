@@ -9,8 +9,3 @@ User-agent: Amazonbot
 User-agent: meta-externalagent
 User-agent: SofyaBot
 Disallow: /
-
-User-agent: *
-Allow: /
-
-Sitemap: https://cinesorte.com/sitemap.xml
