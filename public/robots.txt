@@ -9,3 +9,18 @@ User-agent: Amazonbot
 User-agent: meta-externalagent
 User-agent: SofyaBot
 Disallow: /
+
+User-agent: facebookexternalhit
+User-agent: Twitterbot
+User-agent: WhatsApp
+User-agent: TelegramBot
+User-agent: Discordbot
+User-agent: LinkedInBot
+User-agent: Slackbot
+Allow: /
+
+User-agent: *
+Allow: /app/roulette
+Disallow: /app/
+
+Sitemap: https://cinesorte.com/sitemap.xml
