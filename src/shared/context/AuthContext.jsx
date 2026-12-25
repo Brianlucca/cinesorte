@@ -17,7 +17,7 @@ import { endSessionCache } from '@shared/lib/sessionCache';
 import { setInteractionScope } from '@shared/lib/interactionCache';
 import { authenticateWithPasskey } from '@shared/lib/passkeys';
 
-const CURRENT_TERMS_VERSION = '4.1';
+const CURRENT_TERMS_VERSION = '4.2';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
